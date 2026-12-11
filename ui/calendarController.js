@@ -1,10 +1,9 @@
 import { node } from "./dom.js";
 import { dateTitle, localDayKey, pageCount, sortSavedCards, wordCount } from "../utils/savedWords.js";
-import { pagesFromWords } from "../utils/stats.js";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-/** The Calendar page (words added and pages newly read per day) and the page of one day. */
+/** The Calendar page (words added and pages read per day) and the page of one day. */
 export function createCalendarController({ elements, state, createRow, study, navigate }) {
   let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   let selectedDay = null;
@@ -34,29 +33,28 @@ export function createCalendarController({ elements, state, createRow, study, na
   }
 
   /** One day of the month grid. */
-  function dayCell(day, key, count, readWords, inMonth) {
+  function dayCell(day, key, count, pages, inMonth) {
     const button = node("button", "calendar-day");
     button.type = "button";
     if (!inMonth) button.classList.add("is-outside");
     if (key === localDayKey(new Date())) button.classList.add("is-today");
     if (count) button.classList.add("has-words");
     if (count >= 5) button.classList.add("is-busy");
-    const pages = pagesFromWords(readWords);
     button.setAttribute(
       "aria-label",
-      `${dateTitle(key)}: ${wordCount(count)} added${readWords ? `, ${pageCount(pages)} newly read` : ""}. Open day.`,
+      `${dateTitle(key)}: ${wordCount(count)} added${pages ? `, ${pageCount(pages)} read` : ""}. Open day.`,
     );
     button.append(node("span", "calendar-day-number", String(day.getDate())), node("span", "calendar-day-count", wordCount(count)));
-    if (readWords) {
+    if (pages) {
       const read = node("span", "calendar-day-pages", pageCount(pages));
-      read.title = `${pageCount(pages)} newly read`;
+      read.title = `${pageCount(pages)} read`;
       button.append(read);
     }
     button.addEventListener("click", () => openDay(key));
     return button;
   }
 
-  /** Builds a month planner from saved dates and the pages read for the first time. */
+  /** Builds a month planner from saved dates and the pages read each day. */
   function renderCalendar() {
     const year = calendarMonth.getFullYear();
     const month = calendarMonth.getMonth();
@@ -70,7 +68,7 @@ export function createCalendarController({ elements, state, createRow, study, na
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     const cellCount = Math.ceil((offset + daysInMonth) / 7) * 7;
     let monthlyCount = 0;
-    let monthlyReadWords = 0;
+    let monthlyPages = 0;
     let activeDays = 0;
     let peak = 0;
 
@@ -79,18 +77,18 @@ export function createCalendarController({ elements, state, createRow, study, na
       const day = new Date(year, month, 1 + i - offset);
       const key = localDayKey(day);
       const count = counts.get(key) || 0;
-      const readWords = state.readWordsByDay[key] || 0;
+      const pages = state.pagesByDay[key] || 0;
       const inMonth = day.getMonth() === month;
       if (inMonth) {
         monthlyCount += count;
-        monthlyReadWords += readWords;
+        monthlyPages += pages;
         if (count) activeDays += 1;
         peak = Math.max(peak, count);
       }
-      elements.calendarGrid.append(dayCell(day, key, count, readWords, inMonth));
+      elements.calendarGrid.append(dayCell(day, key, count, pages, inMonth));
     }
     elements.calendarMonthlyWords.textContent = String(monthlyCount);
-    elements.calendarMonthlyPages.textContent = String(pagesFromWords(monthlyReadWords));
+    elements.calendarMonthlyPages.textContent = String(monthlyPages);
     elements.calendarActiveDays.textContent = String(activeDays);
     elements.calendarPeak.textContent = wordCount(peak);
   }

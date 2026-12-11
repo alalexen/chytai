@@ -23,8 +23,8 @@ from .integrations import (
     synthesize_speech,
     translate_text,
 )
+from .manual_pages import pages_by_day, set_pages
 from .notes import delete_note, list_notes, rename_note, save_note
-from .reading import read_words_by_day, record_pages
 from .stats import get_stats
 from .texts import delete_text, list_texts, rename_text, save_text
 from .web_security import (
@@ -45,14 +45,14 @@ DB_READ_ROUTES = {
     "/api/texts": ("Saved texts", list_texts),
     "/api/flashcards": ("Flashcards", list_flashcards),
     "/api/notes": ("Notes", list_notes),
-    "/api/read-pages": ("Progress", read_words_by_day),
+    "/api/manual-pages": ("Progress", pages_by_day),
 }
 DB_WRITE_ROUTES = {
     "/api/texts": ("Saved texts", save_text, BULK_JSON_BYTES),
     "/api/flashcards": ("Flashcards", save_flashcard, MAX_JSON_REQUEST_BYTES),
     "/api/flashcards/import": ("Flashcards", import_flashcards, BULK_JSON_BYTES),
     "/api/notes": ("Notes", save_note, MAX_JSON_REQUEST_BYTES),
-    "/api/read-pages": ("Progress", record_pages, MAX_JSON_REQUEST_BYTES),
+    "/api/manual-pages": ("Progress", set_pages, MAX_JSON_REQUEST_BYTES),
     "/api/activity": ("Progress", record_activity, MAX_JSON_REQUEST_BYTES),
 }
 # Records addressed by ID, by URL prefix: (label, delete action, rename action or None).

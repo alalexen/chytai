@@ -1,4 +1,4 @@
-/** A printed page holds about this many words; used to express reading as pages. */
+/** A reading page holds about this many words (pagination only; pages read are typed in by the user). */
 export const WORDS_PER_PAGE = 250;
 
 /** Counts the words of a text (any run of non-space characters). */
@@ -9,11 +9,6 @@ export function countWords(text) {
 /** Counts the characters of a text without any whitespace. */
 export function countChars(text) {
   return text.replace(/\s/gu, "").length;
-}
-
-/** Converts a word count into pages, rounded to one decimal. */
-export function pagesFromWords(words) {
-  return Math.round((words / WORDS_PER_PAGE) * 10) / 10;
 }
 
 /** Formats seconds as "45 s", "12 min" or "1 h 05 min". */
@@ -42,7 +37,7 @@ export const METRICS = {
   },
   pages: {
     label: "Pages read",
-    parts: [{ key: "words_read", label: "Pages", className: "is-read", convert: pagesFromWords }],
+    parts: [{ key: "pages", label: "Pages", className: "is-read" }],
     format: (value) => `${value} ${value === 1 ? "page" : "pages"}`,
   },
   chars: {
@@ -69,7 +64,7 @@ export const METRICS = {
 export function dayParts(day, metric) {
   return METRICS[metric].parts.map((part) => ({
     ...part,
-    value: part.convert ? part.convert(day[part.key]) : day[part.key],
+    value: day[part.key],
   }));
 }
 
