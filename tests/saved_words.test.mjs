@@ -53,3 +53,47 @@ test("a reviewed card replaces only its own entry", async () => {
   assert.deepEqual(merged[1], { id: 2, word: "בית", state: "review", nextReviewAt: "2026-12-12T00:00:00Z" });
   assert.equal(cards[1].state, "new", "the original list is not changed");
 });
+
+test("counts are written with the right plural", async () => {
+  const { pageCount, wordCount } = await import("../utils/savedWords.js");
+  assert.equal(wordCount(1), "1 word");
+  assert.equal(wordCount(0), "0 words");
+  assert.equal(pageCount(1), "1 page");
+  assert.equal(pageCount(0.4), "0.4 pages");
+});
+
+test("recent days get relative names, older ones a date", async () => {
+  const { displayDay, localDayKey } = await import("../utils/savedWords.js");
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  assert.equal(displayDay(localDayKey(new Date())), "Today");
+  assert.equal(displayDay(localDayKey(yesterday)), "Yesterday");
+  assert.equal(displayDay("2020-03-04"), "March 4, 2020");
+});
+
+test("a word is due when it was never reviewed or its time has come", async () => {
+  const { isDue } = await import("../utils/savedWords.js");
+  const now = Date.parse("2026-12-11T12:00:00Z");
+  assert.equal(isDue({ nextReviewAt: null }, now), true);
+  assert.equal(isDue({ nextReviewAt: "2026-12-11T11:00:00Z" }, now), true);
+  assert.equal(isDue({ nextReviewAt: "2026-12-12T00:00:00Z" }, now), false);
+});
+
+test("saved words are searched, filtered and sorted", async () => {
+  const { filterSavedCards } = await import("../utils/savedWords.js");
+  const now = Date.parse("2026-12-11T12:00:00Z");
+  const cards = [
+    { id: 1, word: "ספר", sentence: "אני קורא", translations: { en: "Book" }, state: "review", savedAt: "2026-12-01T10:00:00Z", nextReviewAt: "2026-12-20T00:00:00Z" },
+    { id: 2, word: "בית", sentence: "", translations: { en: "house" }, state: "new", savedAt: "2026-12-05T10:00:00Z", nextReviewAt: null },
+    { id: 3, word: "חתול", sentence: "", translations: { en: "cat" }, state: "learning", savedAt: "2026-12-03T10:00:00Z", nextReviewAt: "2026-12-10T00:00:00Z" },
+  ];
+  const ids = (options) => filterSavedCards(cards, options, now).map((card) => card.id);
+  assert.deepEqual(ids({}), [2, 3, 1]);
+  assert.deepEqual(ids({ sort: "oldest" }), [1, 3, 2]);
+  assert.deepEqual(ids({ filter: "due" }), [2, 3]);
+  assert.deepEqual(ids({ filter: "learning" }), [2, 3]);
+  assert.deepEqual(ids({ search: "BOOK" }), [1], "case-insensitive, looks at translations");
+  assert.deepEqual(ids({ search: "אני" }), [1], "looks at the sentence");
+  assert.deepEqual(ids({ search: "nothing" }), []);
+  assert.equal(cards.length, 3, "the source list is not changed");
+});

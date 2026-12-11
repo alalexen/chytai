@@ -21,6 +21,10 @@ Application Default Credentials; nothing is sent to them unless you pick a Googl
 
 ## Known limits
 
+- The HebPipe model stack is pinned to the versions its downloaded models need (`torch`, `transformers`,
+  `scikit-learn`, `urllib3`, `flair`). Public advisories exist for them, mostly about loading untrusted model
+  files or crafted network input. The app loads only checksum-verified models, serves nobody but you, and the CI
+  audit lists these packages separately so the decision stays visible.
 - No authentication: anyone who can run a browser on your machine can use the app. Do not expose the port to a network.
 - The server is Python's standard `http.server` (threaded, HTTP/1.0). It is fine for one user and not meant for the public internet.
 - Tesseract's worker, WebAssembly core and Hebrew language data come from public CDNs on first use.

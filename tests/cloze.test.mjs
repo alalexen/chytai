@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildCloze, buildRound, isDue } from "../utils/cloze.js";
+import { buildCloze, buildRound } from "../utils/cloze.js";
+import { isDue } from "../utils/savedWords.js";
 
 const card = (id, word, sentence, nextReviewAt = null) => ({ id, word, sentence, nextReviewAt, translations: {} });
 

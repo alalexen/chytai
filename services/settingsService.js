@@ -12,8 +12,7 @@ const DEFAULT_SETTINGS = Object.freeze({
   theme: "light",
 });
 
-/** Keep only supported languages while preserving their selected order. */
-/** Keeps valid translation languages in stable order. */
+/** Keeps only supported translation languages, preserving their selected order. */
 function normalizeLanguages(value) {
   if (!Array.isArray(value)) {
     return [...DEFAULT_SETTINGS.translationLanguages];
