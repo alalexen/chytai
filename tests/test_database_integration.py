@@ -17,14 +17,19 @@ class DatabaseFeatureTests(unittest.TestCase):
         support.empty_all_tables()
 
     def test_notes_are_created_renamed_listed_and_deleted(self):
-        from backend.notes import delete_note, list_notes, rename_note, save_note
+        from backend.notes import delete_note, list_notes, save_note, update_note
 
         first = save_note({"text": "  קורא ספר  ", "source": "Chapter 1"})
         second = save_note({"text": "בית", "title": "House"})
         self.assertEqual(first["title"], "קורא ספר")
         self.assertEqual([note["id"] for note in list_notes()], [second["id"], first["id"]])
-        self.assertEqual(rename_note(first["id"], {"title": "Reading"})["title"], "Reading")
-        self.assertIsNone(rename_note(9999, {"title": "x"}))
+        self.assertEqual(update_note(first["id"], {"title": "Reading"})["title"], "Reading")
+        self.assertIsNone(update_note(9999, {"title": "x"}))
+        marks = [{"start": 0, "end": 4, "color": "red"}]
+        self.assertEqual(update_note(first["id"], {"marks": marks})["marks"], marks)
+        self.assertEqual(update_note(first["id"], {"title": "Again"})["marks"], marks)  # a rename keeps them
+        with self.assertRaises(ValueError):
+            update_note(first["id"], {"marks": [{"start": 0, "end": 999, "color": "red"}]})
         self.assertTrue(delete_note(first["id"]))
         self.assertFalse(delete_note(first["id"]))
         self.assertEqual(len(list_notes()), 1)

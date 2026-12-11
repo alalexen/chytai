@@ -240,6 +240,8 @@ class Note(Base):
     title: Mapped[str] = mapped_column(String(240), nullable=False)
     body: Mapped[str] = mapped_column(Text, nullable=False)
     source_title: Mapped[str | None] = mapped_column(String(240))
+    # Underlined parts of the body: [{"start": 3, "end": 9, "color": "red"}], offsets in characters.
+    marks: Mapped[list] = mapped_column(JSONB, nullable=False, server_default="[]")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

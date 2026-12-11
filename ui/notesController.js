@@ -1,6 +1,7 @@
 import { button, node, renameableTitle } from "./dom.js";
-import { createNote, deleteNote, listNotes, renameNote } from "../services/notesService.js";
+import { createNote, deleteNote, listNotes, updateNote } from "../services/notesService.js";
 import { collapseWhitespace } from "../utils/hebrew.js";
+import { MARK_COLORS, applyMark, splitByMarks } from "../utils/noteMarks.js";
 import { formatDateTime } from "../utils/savedWords.js";
 
 const FEEDBACK_MS = 1500;
@@ -70,10 +71,14 @@ export function createNotesController({ elements, getSourceTitle, openText }) {
     }
   }
 
+  /** Swaps a note for its updated copy. */
+  function replaceNote(updated) {
+    notes = notes.map((item) => (item.id === updated.id ? updated : item));
+  }
+
   async function rename(note, title) {
     try {
-      const updated = await renameNote(note.id, title);
-      notes = notes.map((item) => (item.id === updated.id ? updated : item));
+      replaceNote(await updateNote(note.id, { title }));
     } catch (error) {
       console.error("Could not rename note:", error);
       elements.notesStatus.textContent = "Could not rename this note. Try again.";
@@ -93,10 +98,69 @@ export function createNotesController({ elements, getSourceTitle, openText }) {
     render();
   }
 
+  /** Draws the passage with its coloured underlines. */
+  function fillBody(body, note) {
+    body.replaceChildren(...splitByMarks(note.text, note.marks).map(({ text, color }) => {
+      if (!color) return document.createTextNode(text);
+      return node("span", `note-mark mark-${color}`, text);
+    }));
+  }
+
+  /** The highlighted part of a passage as character offsets, trimmed of spaces; null if none. */
+  function selectedRange(body, text) {
+    const selection = window.getSelection();
+    if (!selection?.rangeCount || selection.isCollapsed) return null;
+    const range = selection.getRangeAt(0);
+    if (!body.contains(range.commonAncestorContainer)) return null;
+    const before = range.cloneRange();
+    before.selectNodeContents(body);
+    before.setEnd(range.startContainer, range.startOffset);
+    const rawStart = before.toString().length;
+    const chosen = text.slice(rawStart, rawStart + range.toString().length);
+    const start = rawStart + chosen.length - chosen.trimStart().length;
+    const end = rawStart + chosen.trimEnd().length;
+    return end > start ? { start, end } : null;
+  }
+
+  /** Underlines the highlighted words in a colour, or clears underlines there when `color` is null. */
+  async function markSelection(note, body, color) {
+    const range = selectedRange(body, note.text);
+    if (!range) {
+      elements.notesStatus.textContent = "Highlight some words in the note first, then pick a colour.";
+      return;
+    }
+    elements.notesStatus.textContent = "";
+    try {
+      note.marks = (await updateNote(note.id, { marks: applyMark(note.marks, range.start, range.end, color) })).marks;
+      fillBody(body, note);
+      window.getSelection().removeAllRanges();
+    } catch (error) {
+      console.error("Could not underline the note:", error);
+      elements.notesStatus.textContent = "Could not save the underline. Try again.";
+    }
+  }
+
+  /** Colour buttons that underline the highlighted words, and one that removes underlines. */
+  function markTools(note, body) {
+    const tools = node("div", "mark-tools");
+    tools.append(node("small", "", "Underline selection"));
+    for (const color of MARK_COLORS) {
+      const swatch = button(`mark-swatch mark-${color}`, "", () => markSelection(note, body, color));
+      swatch.setAttribute("aria-label", `Underline in ${color}`);
+      swatch.title = `Underline in ${color}`;
+      tools.append(swatch);
+    }
+    tools.append(button("text-button", "Clear", () => markSelection(note, body, null)));
+    // Pressing a button must not clear the highlighted words it is about to use.
+    tools.addEventListener("mousedown", (event) => event.preventDefault());
+    return tools;
+  }
+
   /** One note: its name, when it was added and from which text, the passage, actions. */
   function noteRow(note) {
     const source = note.source ? ` · from “${note.source}”` : "";
-    const body = node("p", "note-body", note.text);
+    const body = node("p", "note-body");
+    fillBody(body, note);
     body.lang = "he";
     body.dir = "rtl";
     const actions = node("div", "text-actions");
@@ -108,6 +172,7 @@ export function createNotesController({ elements, getSourceTitle, openText }) {
     row.append(
       renameableTitle(note.title, (title) => rename(note, title)),
       body,
+      markTools(note, body),
       node("p", "text-meta", `Added ${formatDateTime(note.savedAt)}${source}`),
       actions,
     );

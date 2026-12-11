@@ -24,7 +24,7 @@ from .integrations import (
     translate_text,
 )
 from .manual_pages import pages_by_day, set_pages
-from .notes import delete_note, list_notes, rename_note, save_note
+from .notes import delete_note, list_notes, save_note, update_note
 from .stats import get_stats
 from .texts import delete_text, list_texts, rename_text, save_text
 from .web_security import (
@@ -58,7 +58,7 @@ DB_WRITE_ROUTES = {
 # Records addressed by ID, by URL prefix: (label, delete action, rename action or None).
 ITEM_ROUTES = {
     "/api/texts/": ("Saved texts", delete_text, rename_text),
-    "/api/notes/": ("Notes", delete_note, rename_note),
+    "/api/notes/": ("Notes", delete_note, update_note),
     "/api/flashcards/": ("Flashcards", delete_flashcard, None),
 }
 

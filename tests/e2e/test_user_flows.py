@@ -199,6 +199,23 @@ class UserFlowTests(unittest.TestCase):
         self.page.locator("#notesList").get_by_role("button", name="Delete").click()
         expect(self.page.locator("#notesList")).to_contain_text("haven’t added any notes yet")
 
+    def test_words_in_a_note_can_be_underlined_in_colours_and_cleared(self):
+        self.read(SENTENCE)
+        self.select_words(1, 3)
+        self.page.click("#saveNoteButton")
+        expect(self.page.locator("#saveNoteButton")).to_contain_text("Added to Notes")
+        self.go("Notes")
+        body = self.page.locator(".note-body")
+        self.page.evaluate("getSelection().selectAllChildren(document.querySelector('.note-body'))")
+        self.page.get_by_role("button", name="Underline in red").click()
+        expect(body.locator(".note-mark.mark-red")).to_have_text("קורא ספר טוב")
+        self.page.reload()
+        self.go("Notes")
+        expect(body.locator(".note-mark.mark-red")).to_have_count(1)
+        self.page.evaluate("getSelection().selectAllChildren(document.querySelector('.note-body'))")
+        self.page.get_by_role("button", name="Clear").click()
+        expect(body.locator(".note-mark")).to_have_count(0)
+
     def test_saved_words_can_be_searched_and_deleted(self):
         self.post("/api/flashcards", CARD)
         self.post("/api/flashcards", OTHER_CARD)

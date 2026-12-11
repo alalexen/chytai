@@ -39,6 +39,31 @@ class TextTitleTests(unittest.TestCase):
         self.assertEqual(validate_text({"text": "שלום"})["title"], "שלום")
 
 
+class MarkValidationTests(unittest.TestCase):
+    def test_accepts_sorted_non_overlapping_marks_inside_the_text(self):
+        from backend.notes import validate_marks
+
+        marks = [{"start": 5, "end": 8, "color": "blue"}, {"start": 0, "end": 5, "color": "red"}]
+        self.assertEqual([m["start"] for m in validate_marks(marks, 10)], [0, 5])
+        self.assertEqual(validate_marks([], 10), [])
+
+    def test_rejects_bad_marks(self):
+        from backend.notes import validate_marks
+
+        for bad in (
+            [{"start": 0, "end": 11, "color": "red"}],
+            [{"start": 3, "end": 3, "color": "red"}],
+            [{"start": 0, "end": 5, "color": "pink"}],
+            [{"start": 0, "end": 5, "color": "red"}, {"start": 4, "end": 8, "color": "blue"}],
+            [{"start": 0.5, "end": 5, "color": "red"}],
+            [{"start": True, "end": 5, "color": "red"}],
+            ["mark"],
+            "marks",
+        ):
+            with self.assertRaises(ValueError, msg=bad):
+                validate_marks(bad, 10)
+
+
 class ManualPagesValidationTests(unittest.TestCase):
     def test_valid_entry_and_bad_entries(self):
         from datetime import date
