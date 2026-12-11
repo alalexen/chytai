@@ -9,7 +9,7 @@ export function createWordSaveController({ elements, state, wordPanel, onChanged
     // The database may have been down at page load; try to connect again before giving up.
     if (!state.vocabularyReady && !(await reloadVocabulary())) {
       elements.translationStatus.textContent =
-        "Saved Words is unavailable. Check the database connection and reload.";
+        "Vocabulary is unavailable. Check the database connection and reload.";
       return;
     }
 

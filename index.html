@@ -19,7 +19,7 @@
       </div>
       <nav class="sidebar-navigation" aria-label="Main">
         <button id="navRead" data-nav="read" class="sidebar-link is-active" aria-current="page" type="button">Read</button>
-        <button id="navSaved" data-nav="saved" class="sidebar-link" type="button">Saved Words</button>
+        <button id="navSaved" data-nav="saved" class="sidebar-link" type="button">Vocabulary</button>
         <button id="navTexts" data-nav="texts" class="sidebar-link" type="button">Saved Texts</button>
         <button id="navNotes" data-nav="notes" class="sidebar-link" type="button">Notes</button>
         <button id="navCalendar" data-nav="calendar" class="sidebar-link" type="button">Calendar</button>
@@ -280,11 +280,20 @@
 
       <section class="page-view hidden" data-page="saved" id="savedWordsView" aria-labelledby="savedTitle">
         <header class="page-heading">
-          <div class="page-heading-text"><div><h1 id="savedTitle" tabindex="0" data-hint="Your vocabulary from the Hebrew texts you’ve read." aria-description="Your vocabulary from the Hebrew texts you’ve read.">Saved Words</h1></div>
+          <div class="page-heading-text"><div><h1 id="savedTitle" tabindex="0" data-hint="Your vocabulary from the Hebrew texts you’ve read." aria-description="Your vocabulary from the Hebrew texts you’ve read.">Vocabulary</h1></div>
           </div>
         </header>
+        <details id="addWordDetails" class="add-word">
+          <summary>+ Add a word</summary>
+          <form id="addWordForm" class="add-word-form">
+            <label>Hebrew word <input id="addWordInput" type="text" dir="rtl" lang="he" maxlength="240" required /></label>
+            <div id="addWordFields" class="add-word-fields"></div>
+            <button id="addWordButton" type="submit">Add word</button>
+            <span id="addWordStatus" class="status" role="status" aria-live="polite"></span>
+          </form>
+        </details>
         <div class="vocab-toolbar">
-          <label class="vocab-search-label"><span aria-hidden="true">⌕</span><input id="savedSearch" type="search" placeholder="Search your saved words…" aria-label="Search saved words" /></label>
+          <label class="vocab-search-label"><span aria-hidden="true">⌕</span><input id="savedSearch" type="search" placeholder="Search your vocabulary…" aria-label="Search vocabulary" /></label>
           <label class="toolbar-field">Sort by <select id="savedSort"><option value="newest">Date added (newest)</option><option value="oldest">Date added (oldest)</option></select></label>
           <label class="toolbar-field">Show <select id="savedFilter"><option value="all">All words</option><option value="due">Due to review</option><option value="learning">New &amp; learning</option></select></label>
           <button id="studySavedButton" type="button" disabled>Study saved words</button>

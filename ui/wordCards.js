@@ -26,7 +26,7 @@ export function createWordCards({ state, speak, selectedIds, onSelect, onCardsCh
     const deleteButton = node("button", "secondary vocab-delete", "Delete word");
     deleteButton.type = "button";
     deleteButton.addEventListener("click", async () => {
-      if (!window.confirm(`Delete "${card.word}" from Saved Words?`)) return;
+      if (!window.confirm(`Delete "${card.word}" from Vocabulary?`)) return;
       deleteButton.disabled = true;
       try {
         onCardsChanged(await removeFlashcard(card.id));

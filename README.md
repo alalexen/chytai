@@ -8,7 +8,7 @@ A local-first web app for studying Hebrew from real text. Paste a text or upload
 - **Word structure**: possible split into prefixes and base word, e.g. `למקום` → `ל` + `מקום` (HebPipe segmentation; it can be wrong, so it is labeled "possible").
 - **Translation**: Google Translate first, MyMemory as the automatic fallback (so it works without Google credentials); results are cached in the browser. Choose any of English, Russian and Ukrainian.
 - **Read aloud**: sentence-by-sentence speech with a highlight, Stop and Resume; click a word to mark where to continue.
-- **Saved Words**: searchable vocabulary, spaced-repetition Study view, monthly calendar.
+- **Vocabulary**: searchable saved words (added while reading or by hand), spaced-repetition Study view, monthly calendar.
 - **Trainer**: short exercises on saved words; "Fill the blank" asks for the missing word of a saved sentence and feeds the review schedule.
 - **Progress**: active time, pages and characters read or scanned, reviews and new words per day (chart), streak and retention.
 - **Notes**: select a passage while reading and save it under a name of your own; the calendar marks the pages read for the first time each day.
