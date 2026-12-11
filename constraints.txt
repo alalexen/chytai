@@ -69,7 +69,7 @@ pyasn1==0.6.5
 pyasn1_modules==0.4.2
 pycparser==3.12
 pyparsing==3.3.3
-python-dateutil==2.9.0.post0
+python-dateutil==4.0.0
 python-dotenv==1.2.4
 pytz==2026.6
 regex==2026.12.8
