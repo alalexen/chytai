@@ -65,8 +65,10 @@ node --test tests/*.mjs
 index.html, app.js, styles.css   app shell and composition root
 styles/                          core + features (behavior), calm (layout), swiss (tokens and look)
 ui/  services/  utils/           controllers, API clients, helpers
-backend/                         HTTP handler, SQLAlchemy models, flashcards, saved texts, morphology
+backend/                         HTTP routing (http_handler), cloud/model actions (integrations), URL and Host
+                                 rules (web_security), SQLAlchemy models and one module per feature
 migrations/                      Alembic revisions
+requirements.txt, constraints.txt  exact pins of direct dependencies and of the whole tested environment
 scripts/                         setup, database bootstrap, launcher
 tests/                           Python (unittest) and Node (node --test)
 ```

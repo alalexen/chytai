@@ -47,11 +47,12 @@ def main() -> None:
     python = str(get_venv_python())
 
     run(python, "-m", "pip", "install", "--upgrade", "pip", "setuptools", "wheel")
-    run(python, "-m", "pip", "install", "-r", "requirements.txt")
+    # constraints.txt pins every package, including those pulled in indirectly.
+    run(python, "-m", "pip", "install", "-r", "requirements.txt", "-c", "constraints.txt")
 
     # flair is installed without its declared dependencies (see requirements.txt): the
     # skipped ones only serve training and plotting.
-    run(python, "-m", "pip", "install", f"flair=={FLAIR_VERSION}", "--no-deps")
+    run(python, "-m", "pip", "install", f"flair=={FLAIR_VERSION}", "--no-deps", "-c", "constraints.txt")
 
     # Hebrew Reader uses HebPipe's tokenizer resources and pretrained Hebrew
     # segmentation model, not HebPipe's full NLP dependency stack.
@@ -62,6 +63,8 @@ def main() -> None:
         "install",
         f"hebpipe=={HEBPIPE_VERSION}",
         "--no-deps",
+        "-c",
+        "constraints.txt",
     )
 
     model_setup = r"""

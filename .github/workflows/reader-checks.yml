@@ -22,12 +22,12 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: requirements.txt
+          cache-dependency-path: constraints.txt
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
       - name: Install lean backend test dependencies
-        run: python -m pip install "SQLAlchemy>=2.0,<3.0" "psycopg[binary]>=3.1,<4.0" "python-dotenv>=1.0,<2.0" "alembic>=1.13,<2.0"
+        run: python -m pip install -c constraints.txt SQLAlchemy "psycopg[binary]" python-dotenv alembic
       - name: Check Python syntax
         run: python -m compileall -q backend scripts tests
       - name: Run backend unit tests
