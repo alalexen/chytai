@@ -21,13 +21,12 @@ def day_of(moment):
 def build_stats(activity, reviews, created, today, days, pages=None):
     """Combine raw rows into per-day figures, a streak and a 30-day retention rate.
 
-    activity: (mode, ended_at, seconds, words, chars_read, chars_scanned); reviews: (reviewed_at, rating); created: [created_at]; pages: {day: pages read, typed in by the user}.
+    activity: (mode, ended_at, seconds, chars_read, chars_scanned); reviews: (reviewed_at, rating); created: [created_at]; pages: {day: pages read, typed in by the user}.
     """
     per_day = defaultdict(lambda: defaultdict(int))
-    for mode, ended_at, seconds, words, chars_read, chars_scanned in activity:
+    for mode, ended_at, seconds, chars_read, chars_scanned in activity:
         day = per_day[day_of(ended_at)]
         day[f"{mode}_seconds"] += seconds
-        day["words_read"] += words
         day["chars_read"] += chars_read
         day["chars_scanned"] += chars_scanned
     for reviewed_at, _rating in reviews:
@@ -47,7 +46,7 @@ def build_stats(activity, reviews, created, today, days, pages=None):
     recent = [rating for reviewed_at, rating in reviews if day_of(reviewed_at) >= cutoff]
     retention = round(100 * sum(r in PASSING_RATINGS for r in recent) / len(recent)) if recent else None
 
-    fields = ("read_seconds", "study_seconds", "trainer_seconds", "words_read", "chars_read", "chars_scanned", "pages", "reviews", "new_words")
+    fields = ("read_seconds", "study_seconds", "trainer_seconds", "chars_read", "chars_scanned", "pages", "reviews", "new_words")
     series = []
     for offset in range(days - 1, -1, -1):
         date = today - timedelta(days=offset)
@@ -67,7 +66,7 @@ def get_stats(days=30):
         activity = session.execute(
             select(
                 StudySession.mode, StudySession.ended_at, StudySession.active_seconds,
-                StudySession.words_read, StudySession.chars_read, StudySession.chars_scanned,
+                StudySession.chars_read, StudySession.chars_scanned,
             )
             .where(StudySession.started_at >= since)
         ).all()

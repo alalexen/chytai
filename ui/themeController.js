@@ -12,8 +12,9 @@ export function createThemeController({ elements, state }) {
       normalized === "dark" ? "Switch to light mode" : "Switch to dark mode",
     );
     elements.themeToggle.title = normalized === "dark" ? "Light mode" : "Dark mode";
+    // The icon shows the mode the button switches to: a moon in light mode, a sun in dark mode.
     elements.themeToggle.querySelector(".theme-toggle-icon").textContent =
-      normalized === "dark" ? "☾" : "☀";
+      normalized === "dark" ? "☀" : "☾";
   }
 
   /** Updates stored preference only after a real user interaction. */

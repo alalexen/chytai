@@ -17,14 +17,19 @@ class DatabaseFeatureTests(unittest.TestCase):
         support.empty_all_tables()
 
     def test_notes_are_created_renamed_listed_and_deleted(self):
-        from backend.notes import delete_note, list_notes, rename_note, save_note
+        from backend.notes import delete_note, list_notes, save_note, update_note
 
         first = save_note({"text": "  קורא ספר  ", "source": "Chapter 1"})
         second = save_note({"text": "בית", "title": "House"})
         self.assertEqual(first["title"], "קורא ספר")
         self.assertEqual([note["id"] for note in list_notes()], [second["id"], first["id"]])
-        self.assertEqual(rename_note(first["id"], {"title": "Reading"})["title"], "Reading")
-        self.assertIsNone(rename_note(9999, {"title": "x"}))
+        self.assertEqual(update_note(first["id"], {"title": "Reading"})["title"], "Reading")
+        self.assertIsNone(update_note(9999, {"title": "x"}))
+        marks = [{"start": 0, "end": 4, "color": "red"}]
+        self.assertEqual(update_note(first["id"], {"marks": marks})["marks"], marks)
+        self.assertEqual(update_note(first["id"], {"title": "Again"})["marks"], marks)  # a rename keeps them
+        with self.assertRaises(ValueError):
+            update_note(first["id"], {"marks": [{"start": 0, "end": 999, "color": "red"}]})
         self.assertTrue(delete_note(first["id"]))
         self.assertFalse(delete_note(first["id"]))
         self.assertEqual(len(list_notes()), 1)
@@ -78,13 +83,13 @@ class DatabaseFeatureTests(unittest.TestCase):
 
         cards = save_flashcard({"word": "ספר", "sentence": "", "translations": {"en": "book", "ru": "", "uk": ""}})
         rate_flashcard(cards[0]["id"], "good")
-        record_activity({"mode": "read", "seconds": 90, "words": 250, "chars": 1200, "scanned": 300})
+        record_activity({"mode": "read", "seconds": 90, "chars": 1200, "scanned": 300})
         record_activity({"mode": "study", "seconds": 30})
         stats = get_stats(7)
         today = stats["days"][-1]
         self.assertEqual(len(stats["days"]), 7)
         self.assertEqual((today["read_seconds"], today["study_seconds"]), (90, 30))
-        self.assertEqual((today["words_read"], today["chars_read"], today["chars_scanned"]), (250, 1200, 300))
+        self.assertEqual((today["chars_read"], today["chars_scanned"]), (1200, 300))
         self.assertEqual((today["reviews"], today["new_words"]), (1, 1))
         self.assertEqual((stats["streak"], stats["retention"], stats["due"]), (1, 100, 0))
 

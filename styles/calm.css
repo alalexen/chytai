@@ -537,3 +537,16 @@ body:has(.text-workspace.is-expanded) #wordPanel { position: fixed; z-index: 61;
 .pages-form input[type="number"] { width: 110px; }
 .pages-form button { min-height: 32px; padding: 5px 14px; font-size: 13px; }
 .pages-form .status { margin: 0; }
+
+/* Notes: coloured underlines */
+.mark-red { --mark: #e5484d; }
+.mark-orange { --mark: #f08a24; }
+.mark-green { --mark: #3fb950; }
+.mark-blue { --mark: #3b82f6; }
+.mark-purple { --mark: #a371f7; }
+.note-mark { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; text-decoration-color: var(--mark); }
+.mark-toolbar { position: fixed; z-index: 30; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--c-line); border-radius: 18px; background: var(--c-raised); box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
+.mark-toolbar small { color: var(--c-muted); }
+.mark-toolbar .text-button { min-height: 0; padding: 2px 4px; font-size: 13px; }
+.mark-swatch { width: 20px; height: 20px; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid var(--c-line); background: var(--mark); box-shadow: none; }
+.mark-swatch:hover:not(:disabled) { background: var(--mark); border-color: var(--c-text); }

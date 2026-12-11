@@ -7,6 +7,8 @@ from .models import Note
 from .titles import auto_title, clean_title
 
 MAX_NOTE_CHARS = 5000
+MAX_MARKS = 200
+MARK_COLORS = {"red", "orange", "green", "blue", "purple"}
 
 
 def validate_note(payload):
@@ -22,6 +24,21 @@ def validate_note(payload):
     return {"title": title, "body": body, "source_title": source or None}
 
 
+def validate_marks(marks, length):
+    """Validate underlines: known colours, ranges inside the text, sorted and not overlapping."""
+    if not isinstance(marks, list) or len(marks) > MAX_MARKS:
+        raise ValueError(f"Marks must be a list of at most {MAX_MARKS} items.")
+    previous_end = 0
+    for mark in marks:
+        mark = mark if isinstance(mark, dict) else {}
+        start, end = mark.get("start"), mark.get("end")
+        if mark.get("color") not in MARK_COLORS or type(start) is not int or type(end) is not int \
+                or not previous_end <= start < end <= length:
+            raise ValueError("Each mark needs a known colour and a range inside the text, in order, without overlaps.")
+        previous_end = end
+    return [{key: mark[key] for key in ("start", "end", "color")} for mark in marks]
+
+
 def serialize(note):
     """Convert a stored note into the public response shape."""
     return {
@@ -29,6 +46,7 @@ def serialize(note):
         "title": note.title,
         "text": note.body,
         "source": note.source_title,
+        "marks": note.marks,
         "savedAt": note.created_at.isoformat(),
     }
 
@@ -51,14 +69,19 @@ def save_note(payload):
         return serialize(note)
 
 
-def rename_note(note_id, payload):
-    """Give a note a new name; None when it does not exist."""
-    title = clean_title(payload.get("title"))
+def update_note(note_id, payload):
+    """Rename a note and/or replace its underlines; None when it does not exist."""
+    if "title" not in payload and "marks" not in payload:
+        raise ValueError("Nothing to update.")
+    title = clean_title(payload["title"]) if "title" in payload else None
     with session_scope() as session:
         note = session.get(Note, note_id)
         if note is None:
             return None
-        note.title = title
+        if title is not None:
+            note.title = title
+        if "marks" in payload:
+            note.marks = validate_marks(payload["marks"], len(note.body))
         return serialize(note)
 
 

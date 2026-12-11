@@ -1,4 +1,4 @@
-"""Active time and words read, reported by the browser in small batches."""
+"""Active time and characters read or scanned, reported by the browser in small batches."""
 
 from datetime import datetime, timedelta, timezone
 
@@ -7,16 +7,15 @@ from .models import StudySession
 
 MODES = frozenset({"read", "study", "trainer"})
 MAX_SECONDS = 3600  # one batch is at most an hour
-MAX_WORDS = 200_000
 MAX_CHARS = 1_500_000
 
 
 def validate_activity(payload):
-    """Validate one batch: the mode, seconds of active time and words read."""
+    """Validate one batch: the mode, seconds of active time and characters read or scanned."""
     mode = payload.get("mode")
     if mode not in MODES:
         raise ValueError("Unknown activity mode.")
-    limits = {"seconds": MAX_SECONDS, "words": MAX_WORDS, "chars": MAX_CHARS, "scanned": MAX_CHARS}
+    limits = {"seconds": MAX_SECONDS, "chars": MAX_CHARS, "scanned": MAX_CHARS}
     data = {name: payload.get(name, 0) for name in limits}
     for name, value in data.items():
         if type(value) is not int or not 0 <= value <= limits[name]:
@@ -36,7 +35,6 @@ def record_activity(payload):
             started_at=ended - timedelta(seconds=data["seconds"]),
             ended_at=ended,
             active_seconds=data["seconds"],
-            words_read=data["words"],
             chars_read=data["chars"],
             chars_scanned=data["scanned"],
         ))

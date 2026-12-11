@@ -23,7 +23,7 @@ export function buildCloze(card) {
 }
 
 /** Fisher-Yates shuffle of a copy. */
-export function shuffle(items, random = Math.random) {
+function shuffle(items, random = Math.random) {
   const result = [...items];
   for (let index = result.length - 1; index > 0; index -= 1) {
     const other = Math.floor(random() * (index + 1));

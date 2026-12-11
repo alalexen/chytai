@@ -218,7 +218,6 @@ class StudySession(Base):
     )
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     active_seconds: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    words_read: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     chars_read: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     chars_scanned: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
 
@@ -240,6 +239,8 @@ class Note(Base):
     title: Mapped[str] = mapped_column(String(240), nullable=False)
     body: Mapped[str] = mapped_column(Text, nullable=False)
     source_title: Mapped[str | None] = mapped_column(String(240))
+    # Underlined parts of the body: [{"start": 3, "end": 9, "color": "red"}], offsets in characters.
+    marks: Mapped[list] = mapped_column(JSONB, nullable=False, server_default="[]")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

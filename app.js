@@ -62,7 +62,7 @@ const reader = createReaderController({
   state,
   texts,
   wordPanel,
-  onPageShown: (page) => activity.addRead(page),
+  onPageShown: (chars) => activity.addRead(chars),
 });
 const speech = createSpeechController({ elements, state, reader });
 const image = createImageController({ elements, state, reader, onScanned: activity.addScanned });

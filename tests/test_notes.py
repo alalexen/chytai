@@ -39,6 +39,27 @@ class TextTitleTests(unittest.TestCase):
         self.assertEqual(validate_text({"text": "שלום"})["title"], "שלום")
 
 
+class MarkValidationTests(unittest.TestCase):
+    def test_marks_must_be_known_ordered_and_inside_the_text(self):
+        from backend.notes import validate_marks
+
+        good = [{"start": 0, "end": 5, "color": "red"}, {"start": 5, "end": 8, "color": "blue"}]
+        self.assertEqual(validate_marks(good, 10), good)
+        self.assertEqual(validate_marks([], 10), [])
+        for bad in (
+            [{"start": 0, "end": 11, "color": "red"}],
+            [{"start": 3, "end": 3, "color": "red"}],
+            [{"start": 0, "end": 5, "color": "pink"}],
+            [good[1], good[0]],
+            [{"start": 0, "end": 5, "color": "red"}, {"start": 4, "end": 8, "color": "blue"}],
+            [{"start": True, "end": 5, "color": "red"}],
+            ["mark"],
+            "marks",
+        ):
+            with self.assertRaises(ValueError, msg=bad):
+                validate_marks(bad, 10)
+
+
 class ManualPagesValidationTests(unittest.TestCase):
     def test_valid_entry_and_bad_entries(self):
         from datetime import date
