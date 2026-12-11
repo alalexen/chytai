@@ -81,7 +81,7 @@ coverage run --source=backend -m unittest discover -s tests && coverage report  
 ```
 
 GitHub Actions runs all of this on every push (backend with coverage, frontend, Chromium end-to-end tests and a
-dependency audit); a tag such as `v1.0.0` creates a release. See [SECURITY.md](SECURITY.md) for the protections and measurements.
+dependency audit); a tag such as `v1.0.0` creates a release.
 
 ```text
 index.html, app.js, styles.css   app shell and composition root

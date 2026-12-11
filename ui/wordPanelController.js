@@ -2,6 +2,7 @@ import { analyzeHebrewMorphology } from "../services/hebrewMorphologyService.js"
 import { translateIntoLanguages } from "../services/translationService.js";
 import { pickTranslations } from "../utils/languages.js";
 import { normalizeHebrewWord } from "../utils/hebrew.js";
+import { createSaveDraftController } from "./saveDraftController.js";
 
 /**
  * The panel beside the text: the selected word, its structure (prefixes and base),
@@ -12,6 +13,9 @@ import { normalizeHebrewWord } from "../utils/hebrew.js";
 export function createWordPanelController({ elements, translationElements, state, texts, getRenderedText }) {
   let latestSentenceRequest = 0;
   let pendingTranslations = 0;
+  const saveDraft = createSaveDraftController({
+    elements, translationElements, state, savedTranslations: savedWordTranslations, onChange: () => updateRememberButton(),
+  });
 
   /** Clears translations for a new selection. */
   function setTranslationPlaceholders(scope) {
@@ -22,7 +26,7 @@ export function createWordPanelController({ elements, translationElements, state
 
   /** Enables saving only for an active word selection. */
   function updateRememberButton() {
-    const word = state.activeWordData?.word?.trim();
+    const word = state.activeWordData?.saveWord?.trim();
     const isSaved = Boolean(word) && state.flashcards.some((card) => card.word === word);
 
     elements.rememberWordButton.disabled = !word;
@@ -77,6 +81,9 @@ export function createWordPanelController({ elements, translationElements, state
       part.append(token, meaning);
       elements.wordStructureParts.append(part);
     };
+
+    // Only a real prefix split changes the word: otherwise the analysis would just strip vowel marks.
+    if (analysis.prefixes?.length) saveDraft.suggest(analysis.baseWord);
 
     if (analysis.error) {
       appendPart("HebPipe", analysis.error, "base-part");
@@ -159,6 +166,7 @@ export function createWordPanelController({ elements, translationElements, state
 
       if (isWordTranslation && state.activeWordData?.word === text.trim()) {
         state.activeWordData.translations = translations;
+        saveDraft.wordTranslated();
         updateRememberButton();
       }
 
@@ -208,8 +216,11 @@ export function createWordPanelController({ elements, translationElements, state
     state.activeWordData = {
       word,
       sentence: state.activeSentence,
-      translations: null,
+      translations: null, // of the selected form, shown in the panel
+      saveWord: word, // what Remember stores: the base form once it is known, or the user's choice
+      saveTranslations: {},
     };
+    saveDraft.start(word);
 
     elements.selectedSentence.textContent = state.activeSentence;
     elements.reversoLink.href =

@@ -50,6 +50,8 @@ export const elements = {
   speakWordButton: requiredElement("#speakWordButton"),
   speakSentenceButton: requiredElement("#speakSentenceButton"),
   rememberWordButton: requiredElement("#rememberWordButton"),
+  saveWordInput: requiredElement("#saveWordInput"),
+  saveTranslationFields: requiredElement("#saveTranslationFields"),
   translateWordButton: requiredElement("#translateWordButton"),
   translateSentenceButton: requiredElement("#translateSentenceButton"),
   translationStatus: requiredElement("#translationStatus"),
