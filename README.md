@@ -6,7 +6,7 @@ A local-first web app for studying Hebrew from real text. Paste a text or upload
 
 - **Read**: paste text or upload a page image (local Tesseract OCR or Google Vision), clickable words, full-screen reading view.
 - **Word structure**: possible split into prefixes and base word, e.g. `למקום` → `ל` + `מקום` (HebPipe segmentation; it can be wrong, so it is labeled "possible").
-- **Translation**: Google Translate with MyMemory as a fallback; results are cached in the browser. Choose any of English, Russian and Ukrainian.
+- **Translation**: Google Translate first, MyMemory as the automatic fallback (so it works without Google credentials); results are cached in the browser. Choose any of English, Russian and Ukrainian.
 - **Read aloud**: sentence-by-sentence speech with a highlight, Stop and Resume; click a word to mark where to continue.
 - **Saved Words**: searchable vocabulary, spaced-repetition Study view, monthly calendar.
 - **Saved Texts**: texts of the current session with their sentence translations, which can be stored permanently.
@@ -48,7 +48,8 @@ Restart the app, then pick **Google NMT**, **Google Vision** and a WaveNet voice
 ## Privacy and security
 
 - Your words, texts and review history stay in the local database. Images are sent to Google only with Google Vision selected; text goes to the chosen translation provider; selecting a WaveNet voice sends the text to Google Text-to-Speech.
-- The server is meant for local use: it listens on `127.0.0.1`, serves only the web app's own files, accepts only same-machine requests and JSON writes, and the database requires a password.
+- Local OCR downloads Tesseract.js and its Hebrew language data from a CDN on first use, so it needs internet access once.
+- The server is meant for local use: it listens on `127.0.0.1`, serves only the web app's own files, answers only requests whose `Host` and `Origin` are this machine, accepts writes only as JSON (or an image for OCR), and the database requires a password.
 - Keep credentials in `.env` and never commit database contents or backups.
 
 ## Development

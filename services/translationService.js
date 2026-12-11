@@ -7,10 +7,12 @@ const TRANSLATION_ENDPOINT = "https://api.mymemory.translated.net/get";
 
 /**
  * Translations survive reloads in localStorage, so a word translated once is
- * served locally afterwards. The oldest entries are dropped past CACHE_LIMIT.
+ * served locally afterwards. The entries written longest ago are dropped past CACHE_LIMIT.
  */
 const translationCache = (() => {
-  const stored = readJson(localStorage, CACHE_STORAGE_KEY, []);
+  // globalThis keeps this module importable where there is no browser (tests, tools).
+  const storage = globalThis.localStorage;
+  const stored = readJson(storage, CACHE_STORAGE_KEY, []);
   // Keep only well-formed [key, text] pairs; anything else is ignored.
   const entries = new Map(
     Array.isArray(stored)
@@ -25,27 +27,24 @@ const translationCache = (() => {
     clearTimeout(persistTimer);
     persistTimer = null;
     while (entries.size > CACHE_LIMIT) entries.delete(entries.keys().next().value);
-    safeSetItem(localStorage, CACHE_STORAGE_KEY, JSON.stringify([...entries]));
+    // If storage is full the in-memory cache still works for this session.
+    safeSetItem(storage, CACHE_STORAGE_KEY, JSON.stringify([...entries]));
   }
 
   // One write per burst of translations instead of one per language.
   function schedulePersist() {
     clearTimeout(persistTimer);
-    persistTimer = setTimeout(() => {
-      while (entries.size > CACHE_LIMIT) entries.delete(entries.keys().next().value);
-      // If storage is full the in-memory cache still works for this session.
-      safeSetItem(localStorage, CACHE_STORAGE_KEY, JSON.stringify([...entries]));
-    }, 500);
+    persistTimer = setTimeout(flushNow, 500);
   }
 
   // Write pending changes before the tab goes away.
-  window.addEventListener("pagehide", flushNow);
+  globalThis.addEventListener?.("pagehide", flushNow);
 
   return {
     has: (key) => entries.has(key),
     get: (key) => entries.get(key),
     set(key, value) {
-      entries.delete(key); // re-insert so recently used entries are evicted last
+      entries.delete(key); // re-insert so rewritten entries count as the newest
       entries.set(key, value);
       schedulePersist();
     },

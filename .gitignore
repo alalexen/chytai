@@ -3,9 +3,6 @@ __pycache__/
 *.py[cod]
 .DS_Store
 
-# Ignore new Markdown working/docs files by default.
-*.md
-
 # Local database / service credentials.
 .env
 .env.*

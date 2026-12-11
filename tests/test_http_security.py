@@ -6,7 +6,7 @@ import threading
 import unittest
 from http.server import ThreadingHTTPServer
 
-from backend.http_handler import HebrewReaderHandler, is_public_path
+from backend.http_handler import HebrewReaderHandler, hostname_of, is_public_path, is_record_id
 
 
 class PublicPathTests(unittest.TestCase):
@@ -20,6 +20,30 @@ class PublicPathTests(unittest.TestCase):
             "/requirements.txt", "/ui/../.env", "/%2e%2e/.env", "/ui/.hidden.js", "/README.md",
         ]:
             self.assertFalse(is_public_path(path), path)
+
+
+    def test_nul_bytes_are_rejected(self):
+        self.assertFalse(is_public_path("/ui/%00/x.js"))
+
+
+class HostParsingTests(unittest.TestCase):
+    def test_real_hosts_are_parsed(self):
+        self.assertEqual(hostname_of("127.0.0.1:8000"), "127.0.0.1")
+        self.assertEqual(hostname_of("localhost"), "localhost")
+        self.assertEqual(hostname_of("[::1]:8000"), "::1")
+        self.assertEqual(hostname_of("http://localhost:8000"), "localhost")
+
+    def test_forged_values_do_not_resolve_to_localhost(self):
+        self.assertEqual(hostname_of("evil.com\\@localhost"), "")
+        self.assertEqual(hostname_of("localhost@evil.com"), "")
+        self.assertEqual(hostname_of("localhost.evil.com"), "localhost.evil.com")
+
+
+class RecordIdTests(unittest.TestCase):
+    def test_accepts_plain_ids_only(self):
+        self.assertTrue(is_record_id("42"))
+        for value in ["", "-1", "4.2", "abc", "٤٢", "9" * 19]:
+            self.assertFalse(is_record_id(value), value)
 
 
 class ServerTests(unittest.TestCase):
@@ -69,6 +93,13 @@ class ServerTests(unittest.TestCase):
         )
         self.assertEqual(status, 400)
         self.assertIn("application/json", json.loads(body)["error"])
+
+    def test_a_bad_tts_rate_is_a_client_error(self):
+        status, _ = self.request(
+            "POST", "/api/tts", body=json.dumps({"text": "x", "rate": []}),
+            headers={"Content-Type": "application/json"},
+        )
+        self.assertEqual(status, 400)
 
     def test_json_body_must_be_an_object(self):
         status, _ = self.request(

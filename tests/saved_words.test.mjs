@@ -11,8 +11,9 @@ test("local calendar keys are stable and empty dates stay undated", () => {
 
 test("words are grouped by their saved date, not by review time", () => {
   const cards = [
-    { id: 1, savedAt: "2026-10-10T10:00:00.000Z", nextReviewAt: "2026-10-15T10:00:00.000Z" },
-    { id: 2, savedAt: "2026-10-10T11:00:00.000Z", nextReviewAt: "2026-11-11T10:00:00.000Z" },
+    // Local times at noon: the same calendar day in every time zone.
+    { id: 1, savedAt: new Date(2026, 9, 10, 12, 0).toISOString(), nextReviewAt: "2026-10-15T10:00:00.000Z" },
+    { id: 2, savedAt: new Date(2026, 9, 10, 12, 30).toISOString(), nextReviewAt: "2026-11-11T10:00:00.000Z" },
     { id: 3, savedAt: null },
   ];
   const groups = groupBySavedDay(cards);

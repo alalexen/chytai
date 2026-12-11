@@ -120,10 +120,14 @@ def import_flashcards(payload):
         raise ValueError("Too many cards in one import.")
     # Validate the complete batch before opening a write transaction.
     validated = [validate_card(card) for card in cards]
-    with session_scope() as session:
-        for card in validated:
-            upsert(session, card, overwrite=False, import_legacy=True)
-        return [serialize(card) for card in all_cards(session)]
+
+    def run_import():
+        with session_scope() as session:
+            for card in validated:
+                upsert(session, card, overwrite=False, import_legacy=True)
+            return [serialize(card) for card in all_cards(session)]
+
+    return retry_on_conflict(run_import)
 
 
 def delete_flashcard(card_id):

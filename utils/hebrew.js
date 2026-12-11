@@ -32,6 +32,11 @@ export function stripHebrewMarks(text) {
  * Blank lines still separate paragraphs.
  */
 export function splitIntoSentences(text) {
-  const flowed = text.replace(/\r\n/g, "\n").replace(/([^\n])[ \t]*\n(?!\n)/g, "$1 ");
-  return flowed.match(/[^.!?…\n]+[.!?…]?|\n+/gu) || [flowed];
+  const flowed = text
+    .replace(/\r\n/g, "\n")
+    .replace(/[ \t]+\n/g, "\n") // a line holding only spaces is an empty line
+    .replace(/([^\n])\n(?!\n)/g, "$1 ");
+  // A sentence ends at . ! ? … (several allowed, plus closing quotes or brackets) when whitespace
+  // or the end follows, so "3.5" and "e.g.x" stay whole; text without punctuation is one sentence.
+  return flowed.match(/[^\n]+?(?:[.!?…]+["'”’)\]]*(?=\s|$)|(?=\n|$))|\n+/gu) || [flowed];
 }

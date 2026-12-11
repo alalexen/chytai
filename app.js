@@ -35,6 +35,7 @@ const texts = createTextsController({
   state,
   // Called on click only, after the reader and navigation below exist.
   openText(text) {
+    speech.stop(); // never keep reading the previous text
     elements.editableText.value = text;
     navigation.show("read");
     reader.setReaderMode("reader");
@@ -101,6 +102,7 @@ elements.loadPasteButton.addEventListener("click", () => {
     elements.pasteText.focus();
     return;
   }
+  speech.stop();
   elements.editableText.value = text;
   reader.setReaderMode("reader");
   reader.updateTextWorkspaceControls();

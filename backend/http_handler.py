@@ -45,7 +45,7 @@ def is_public_path(url_path):
     parts = [part for part in unquote(url_path).split("/") if part]
     if not parts:
         return True  # the root serves index.html
-    if any(part in {".", ".."} or part.startswith(".") or "\\" in part for part in parts):
+    if any(part in {".", ".."} or part.startswith(".") or "\\" in part or "\0" in part for part in parts):
         return False
     name = parts[-1]
     if not any(name.endswith(extension) for extension in PUBLIC_EXTENSIONS):
@@ -53,8 +53,15 @@ def is_public_path(url_path):
     return (len(parts) == 1 and name in PUBLIC_FILES) or parts[0] in PUBLIC_DIRS
 
 
+def is_record_id(value):
+    """True for a plain positive integer that fits a database ID."""
+    return value.isdecimal() and value.isascii() and len(value) <= 18
+
+
 def hostname_of(value):
-    """Extract the host name from a Host header or an Origin URL."""
+    """Extract the host name from a Host header or an Origin URL ('' when it looks forged)."""
+    if "@" in value or "\\" in value:
+        return ""  # userinfo or backslash tricks are never sent by a real browser
     return urlparse(value if "//" in value else f"//{value}").hostname
 
 
@@ -118,7 +125,7 @@ class HebrewReaderHandler(SimpleHTTPRequestHandler):
     def send_delete_result(self, label, action, identifier):
         """Delete by numeric ID: 200 when deleted, 404 when missing."""
         try:
-            if not identifier.isdecimal():
+            if not is_record_id(identifier):
                 raise ValueError("Invalid ID.")
             deleted = action(int(identifier))
             self.send_json(200 if deleted else 404, {"deleted": deleted})
@@ -248,7 +255,7 @@ class HebrewReaderHandler(SimpleHTTPRequestHandler):
                         "reason": "dependency_missing",
                     },
                 )
-            except Exception:
+            except Exception as error:
                 logger.exception("HebPipe status check failed")
                 self.send_json(
                     200,
@@ -270,7 +277,7 @@ class HebrewReaderHandler(SimpleHTTPRequestHandler):
         if path.startswith("/api/review/"):
             try:
                 identifier = path.removeprefix("/api/review/")
-                if not identifier.isdecimal():
+                if not is_record_id(identifier):
                     raise ValueError("Invalid card ID.")
                 payload = self.read_json_payload()
                 result = rate_flashcard(int(identifier), payload.get("rating"))
@@ -332,7 +339,10 @@ class HebrewReaderHandler(SimpleHTTPRequestHandler):
             payload = self.read_json_payload()
             text = str(payload.get("text", "")).strip()
             voice_name = str(payload.get("voice", "he-IL-Wavenet-A"))
-            speaking_rate = float(payload.get("rate", 1))
+            try:
+                speaking_rate = float(payload.get("rate", 1))
+            except (TypeError, ValueError):
+                raise ValueError("Invalid speaking rate.") from None
 
             if not text:
                 raise ValueError("Text is required.")

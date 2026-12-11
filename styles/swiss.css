@@ -15,6 +15,7 @@
   --c-accent: #111111;
   --c-accent-hover: #333333;
   --c-on-accent: #ffffff;
+  color-scheme: light;
   --c-signal: #e4572e;
   --c-signal-text: #b83d18; /* darker signal for small text: 4.6:1 or better on the light surfaces */
   --c-hover: rgba(17, 17, 17, .05);
@@ -39,6 +40,7 @@ html[data-theme="dark"] {
   --c-accent: #ededea;
   --c-accent-hover: #ffffff;
   --c-on-accent: #111111;
+  color-scheme: dark;
   --c-signal: #ff6b45;
   --c-signal-text: #ff6b45;
   --c-hover: rgba(255, 255, 255, .06);

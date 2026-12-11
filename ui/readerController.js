@@ -44,6 +44,7 @@ export function createReaderController({
   /** Closes the panel and invalidates pending word requests. */
   function closeWordPanel() {
     state.wordSelectionId += 1;
+    latestSentenceRequest += 1;
     state.activeSentence = "";
     state.activeWordData = null;
     elements.wordStructureParts.replaceChildren();
@@ -168,6 +169,7 @@ export function createReaderController({
     const isWordTranslation = scope === "word";
     // A newer sentence request makes older, slower responses stale.
     const sentenceRequest = isWordTranslation ? 0 : ++latestSentenceRequest;
+    const textAtStart = renderedText;
     elements.translationStatus.textContent = "";
     pendingTranslations += 1;
     elements.translateWordButton.disabled = true;
@@ -192,7 +194,8 @@ export function createReaderController({
       ) {
         return null;
       }
-      if (!isWordTranslation && sentenceRequest !== latestSentenceRequest) {
+      // Stale: a newer sentence was requested, the selection changed, or another text was opened.
+      if (!isWordTranslation && (sentenceRequest !== latestSentenceRequest || textAtStart !== renderedText)) {
         return null;
       }
 
@@ -250,6 +253,7 @@ export function createReaderController({
     }
 
     const selectionId = ++state.wordSelectionId;
+    latestSentenceRequest += 1; // a pending sentence translation belongs to the previous selection
 
     elements.selectedWord.textContent = word;
     state.activeSentence = sentence.trim();
@@ -358,6 +362,8 @@ export function createReaderController({
     state.activeWordData = null;
     state.wordSelectionId += 1;
     elements.editableText.value = "";
+    markReadingPosition(null);
+    renderedText = "";
     setReaderMode("edit");
     setTextWorkspaceExpanded(false);
     setTranslationPlaceholders("word");

@@ -87,8 +87,7 @@ function scoreHebrewVoice(voice) {
  */
 /** Returns the browser's available Hebrew voices. */
 export function getHebrewVoices() {
-  return window.speechSynthesis
-    .getVoices()
+  return (window.speechSynthesis?.getVoices() ?? [])
     .map((voice) => ({
       voice,
       score: scoreHebrewVoice(voice),
@@ -135,7 +134,7 @@ export async function getGoogleTtsVoices() {
  */
 /** Registers a callback for changes in browser speech voices. */
 export function onVoicesChanged(callback) {
-  window.speechSynthesis.addEventListener?.("voiceschanged", callback);
+  window.speechSynthesis?.addEventListener?.("voiceschanged", callback);
 }
 
 /** Uses the browser speech synthesizer to read Hebrew; resolves when speech ends or is cancelled. */
@@ -216,13 +215,19 @@ function waitForAudio(audio, sessionId) {
   return new Promise((resolve, reject) => {
     const cleanup = () => {
       audio.removeEventListener("ended", handleEnded);
-      audio.removeEventListener("pause", handleEnded);
+      audio.removeEventListener("pause", handlePause);
       audio.removeEventListener("error", handleError);
     };
 
     const handleEnded = () => {
       cleanup();
       resolve();
+    };
+
+    // Only stopSpeech() ends playback this way; an outside pause (media key, Bluetooth) must not
+    // make the read-along jump to the next sentence.
+    const handlePause = () => {
+      if (sessionId !== speechSessionId) handleEnded();
     };
 
     const handleError = () => {
@@ -236,7 +241,7 @@ function waitForAudio(audio, sessionId) {
     }
 
     audio.addEventListener("ended", handleEnded, { once: true });
-    audio.addEventListener("pause", handleEnded, { once: true });
+    audio.addEventListener("pause", handlePause);
     audio.addEventListener("error", handleError, { once: true });
     audio.play().catch((error) => {
       cleanup();
@@ -325,7 +330,7 @@ export async function speakHebrew(text, rate = 1, voiceURI = "") {
   if (voiceURI.startsWith("google:")) {
     try {
       await speakWithGoogle(cleanText, rate, voiceURI, sessionId);
-      return { provider: "google" };
+      return { provider: sessionId === speechSessionId ? "google" : "stopped" };
     } catch (error) {
       if (error?.name === "AbortError" || sessionId !== speechSessionId) {
         return { provider: "stopped" };

@@ -99,6 +99,17 @@ class DatabaseBootstrapTests(unittest.TestCase):
             self.assertNotIn("pw-for-test", " ".join(captured["args"]))
             self.assertEqual(captured["file_content"].strip(), "pw-for-test")
 
+    def test_private_files_are_owner_only_even_if_they_existed(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            target = Path(temp_dir) / ".env"
+            target.write_text("OLD=1\n")
+            target.chmod(0o644)
+
+            bootstrap_db.write_private_file(target, "DATABASE_URL=x\n")
+
+            self.assertEqual(target.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(target.read_text(), "DATABASE_URL=x\n")
+
 
 if __name__ == "__main__":
     unittest.main()

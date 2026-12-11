@@ -22,7 +22,11 @@ export function deleteSavedText(id) {
 /** Recent texts live only in this browser tab's session until saved. */
 export function loadSessionTexts() {
   const items = readJson(sessionStorage, SESSION_KEY, []);
-  return Array.isArray(items) ? items : [];
+  if (!Array.isArray(items)) return [];
+  // Drop malformed entries so a corrupt value can never break rendering.
+  return items
+    .filter((item) => typeof item?.text === "string")
+    .map((item) => ({ ...item, translations: item.translations ?? {} }));
 }
 
 /** Persists recent texts for this session, newest first, capped at SESSION_LIMIT. */

@@ -25,6 +25,14 @@ def upgrade() -> None:
     op.execute(
         "UPDATE texts SET content_sha256 = encode(sha256(convert_to(original_text, 'UTF8')), 'hex')"
     )
+    duplicates = op.get_bind().execute(
+        sa.text("SELECT count(*) FROM (SELECT 1 FROM texts GROUP BY content_sha256 HAVING count(*) > 1) d")
+    ).scalar()
+    if duplicates:
+        raise RuntimeError(
+            f"{duplicates} texts are stored more than once with identical content. "
+            "Delete the duplicates in Saved Texts (or in the texts table) and run the migration again."
+        )
     op.create_index("ix_texts_content_sha256", "texts", ["content_sha256"], unique=True)
 
 

@@ -125,8 +125,12 @@ def shutil_which(command: str) -> str | None:
 def process_label(pid: int) -> str:
     """Return a best-effort command label for transparent shutdown logging."""
     if os.name == "nt":
+        # tasklist shows only the image name; the command line holds the script path.
         result = subprocess.run(
-            ["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"],
+            [
+                "powershell", "-NoProfile", "-Command",
+                f"(Get-CimInstance Win32_Process -Filter 'ProcessId={int(pid)}').CommandLine",
+            ],
             cwd=PROJECT_ROOT,
             text=True,
             capture_output=True,

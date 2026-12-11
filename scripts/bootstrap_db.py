@@ -220,42 +220,35 @@ def connection_env(database_url: str) -> dict[str, str]:
     return env
 
 
-def write_env(database_url: str, *, replace: bool = False) -> None:
-    """Add DATABASE_URL without overwriting other local .env settings.
+def write_private_file(path: Path, content: str) -> None:
+    """Write a file that only its owner can read, with no moment of wider access."""
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+        handle.write(content)
+    path.chmod(0o600)  # also tightens a file that already existed with wider rights
 
-    With replace=True an existing DATABASE_URL line is replaced (a password-less URL for a
-    brand-new, password-protected cluster would not work).
-    """
+
+def write_env(database_url: str) -> None:
+    """Add DATABASE_URL without overwriting other local .env settings."""
     if ENV_FILE.exists():
         values = dotenv_values(ENV_FILE)
         if str(values.get("DATABASE_URL") or "").strip():
-            if replace:
-                lines = [
-                    f"DATABASE_URL={database_url}" if line.startswith("DATABASE_URL=") else line
-                    for line in ENV_FILE.read_text(encoding="utf-8").splitlines()
-                ]
-                ENV_FILE.write_text("\n".join(lines) + "\n", encoding="utf-8")
-                ENV_FILE.chmod(0o600)
             return
 
         current = ENV_FILE.read_text(encoding="utf-8")
         separator = "" if not current or current.endswith("\n") else "\n"
-        ENV_FILE.write_text(
-            current
-            + separator
-            + "# Added by scripts/bootstrap_db.py\n"
-            + f"DATABASE_URL={database_url}\n",
-            encoding="utf-8",
+        write_private_file(
+            ENV_FILE,
+            current + separator + "# Added by scripts/bootstrap_db.py\n" + f"DATABASE_URL={database_url}\n",
         )
         return
 
-    ENV_FILE.write_text(
+    write_private_file(
+        ENV_FILE,
         "# Created by scripts/bootstrap_db.py\n"
         "# This file is local and is ignored by Git.\n"
         f"DATABASE_URL={database_url}\n",
-        encoding="utf-8",
     )
-    ENV_FILE.chmod(0o600)
 
 
 def port_is_free(port: int) -> bool:
@@ -474,11 +467,14 @@ def bootstrap_managed_database(*, demo: bool = False) -> str:
 
     if new_cluster:
         initialize_cluster(bin_dir, password)
+        # The password exists only now: save it before anything below can fail, otherwise
+        # a later run would find the cluster without knowing its password.
+        write_env(database_url)
 
     write_managed_config(port)
     start_cluster(bin_dir, port)
     ensure_database(bin_dir, port, connection_env(database_url))
-    write_env(database_url, replace=bool(password) and not existing_password)
+    write_env(database_url)
 
     apply_migrations(database_url)
     if demo:

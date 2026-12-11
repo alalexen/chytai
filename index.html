@@ -34,7 +34,7 @@
       </nav>
     </aside>
 
-    <main class="app-shell workspace-main" id="mainContent">
+    <main class="app-shell workspace-main" id="mainContent" tabindex="-1">
       <div class="workspace-topbar">
         <div class="session-timer" aria-label="Time spent on this page">
           <span aria-hidden="true" class="clock-symbol">◷</span>
@@ -52,7 +52,7 @@
 
       <div class="page-view" data-page="read" id="readView">
         <header class="page-heading read-heading">
-          <div class="page-heading-text"><div><h1 tabindex="0" data-hint="Paste a text or upload a page, then tap any word to translate and save it.">Read</h1></div>
+          <div class="page-heading-text"><div><h1 tabindex="0" data-hint="Paste a text or upload a page, then tap any word to translate and save it." aria-description="Paste a text or upload a page, then tap any word to translate and save it.">Read</h1></div>
           </div>
         </header>
         <div class="read-inputs">
@@ -271,7 +271,7 @@
 
       <section class="page-view hidden" data-page="saved" id="savedWordsView" aria-labelledby="savedTitle">
         <header class="page-heading">
-          <div class="page-heading-text"><div><h1 id="savedTitle" tabindex="0" data-hint="Your vocabulary from the Hebrew texts you’ve read.">Saved Words</h1></div>
+          <div class="page-heading-text"><div><h1 id="savedTitle" tabindex="0" data-hint="Your vocabulary from the Hebrew texts you’ve read." aria-description="Your vocabulary from the Hebrew texts you’ve read.">Saved Words</h1></div>
           </div>
         </header>
         <div class="vocab-toolbar">
@@ -288,7 +288,7 @@
       <section class="page-view hidden" data-page="texts" id="savedTextsView" aria-labelledby="textsTitle">
         <header class="page-heading">
           <div class="page-heading-text">
-            <div><h1 id="textsTitle" tabindex="0" data-hint="Texts you read in this session, and the ones you keep for later.">Saved Texts</h1></div>
+            <div><h1 id="textsTitle" tabindex="0" data-hint="Texts you read in this session, and the ones you keep for later." aria-description="Texts you read in this session, and the ones you keep for later.">Saved Texts</h1></div>
           </div>
         </header>
         <p id="savedTextsStatus" class="status" role="status" aria-live="polite"></p>
@@ -299,7 +299,7 @@
       </section>
 
       <section class="page-view hidden" data-page="calendar" id="calendarView" aria-labelledby="calendarPageTitle">
-        <header class="page-heading"><div class="page-heading-text"><div><h1 id="calendarPageTitle" tabindex="0" data-hint="See when you saved new words and revisit them anytime.">Word Calendar</h1></div>
+        <header class="page-heading"><div class="page-heading-text"><div><h1 id="calendarPageTitle" tabindex="0" data-hint="See when you saved new words and revisit them anytime." aria-description="See when you saved new words and revisit them anytime.">Word Calendar</h1></div>
         </div></header>
         <p id="calendarStatus" class="status" role="status" aria-live="polite"></p>
         <div class="calendar-layout">
@@ -336,7 +336,7 @@
       </section>
 
       <section class="page-view hidden" data-page="study" id="studyView" aria-labelledby="studyTitle">
-        <header class="page-heading"><div class="page-heading-text"><div><h1 id="studyTitle" tabindex="0" data-hint="Recall the meaning before revealing the translations.">Study saved words</h1></div>
+        <header class="page-heading"><div class="page-heading-text"><div><h1 id="studyTitle" tabindex="0" data-hint="Recall the meaning before revealing the translations." aria-description="Recall the meaning before revealing the translations.">Study saved words</h1></div>
         </div></header>
         <div class="study-header"><button id="studyBack" type="button" class="text-button">← Back to words</button><span id="studySource"></span></div>
         <p id="studyStatus" class="status" role="status" aria-live="polite"></p>

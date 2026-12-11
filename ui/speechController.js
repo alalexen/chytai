@@ -98,19 +98,23 @@ export function createSpeechController({ elements, state, reader }) {
     reader.setReaderMode("reader"); // sentences exist only in the clickable view
     const sentences = reader.getSentences();
     const run = ++runId;
+    // Mark the starting point first so a stale or out-of-range mark cannot survive.
+    if (index >= sentences.length) { index = 0; offset = 0; }
 
     for (let i = index; i < sentences.length; i += 1) {
       const text = (i === index ? sentences[i].slice(offset) : sentences[i]).trim();
       if (!/[\p{L}\p{N}]/u.test(text)) continue; // skip line breaks and bare punctuation
-      reader.markReadingPosition(i, 0, { scroll: true });
+      reader.markReadingPosition(i, i === index ? offset : 0, { scroll: true });
       const result = await speak(text);
-      if (run !== runId || result.provider === "stopped") return;
+      // Stopped, restarted, or the text was replaced while this sentence was playing.
+      if (run !== runId || result.provider === "stopped" || reader.getSentences() !== sentences) return;
     }
     if (run === runId) reader.markReadingPosition(null); // finished: clear the highlight
   }
 
   /** Continues from the marked or interrupted sentence, or from the start. */
   function resume() {
+    reader.setReaderMode("reader"); // re-renders the text first, which drops a mark left over from another text
     return readFrom(state.speechMark?.index ?? 0, state.speechMark?.offset ?? 0);
   }
 
