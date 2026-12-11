@@ -12,7 +12,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Create a GitHub release with generated notes and a source archive
         env:
           GH_TOKEN: ${{ github.token }}
