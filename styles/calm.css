@@ -517,3 +517,4 @@ body:has(.text-workspace.is-expanded) #wordPanel { position: fixed; z-index: 61;
 .save-draft-row small { color: var(--c-muted); }
 .save-draft-input { min-width: 0; }
 .save-draft .remember-button { margin-top: 12px; min-height: 34px; padding: 6px 14px; font-size: 13px; }
+.use-selection-button { grid-column: 2; justify-self: start; min-height: 0; padding: 2px 0; white-space: nowrap; text-align: start; }
