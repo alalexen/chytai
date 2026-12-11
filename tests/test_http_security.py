@@ -6,13 +6,8 @@ import threading
 import unittest
 from http.server import ThreadingHTTPServer
 
-from backend.http_handler import (
-    HebrewReaderHandler,
-    find_item_route,
-    hostname_of,
-    is_public_path,
-    is_record_id,
-)
+from backend.http_handler import HebrewReaderHandler, find_item_route
+from backend.web_security import hostname_of, is_public_path, is_record_id
 
 
 class PublicPathTests(unittest.TestCase):
