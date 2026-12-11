@@ -5,18 +5,18 @@ const FLUSH_EVERY_MS = 60_000;
 
 /**
  * Counts seconds of real activity per mode (the page is visible and the user touched it
- * recently) and the words read, and reports them to the server in small batches.
+ * recently) and the characters read, and reports them to the server in small batches.
  * `getMode` returns "read", "study", "trainer" or null for pages that are not counted.
  */
 export function createActivityTracker({ getMode }) {
   const seconds = { read: 0, study: 0, trainer: 0 };
-  let read = { words: 0, chars: 0 };
+  let readChars = 0;
   let scanned = 0;
   let lastInputAt = Date.now();
 
-  /** Adds the words and characters of a page shown to the reader to the next report. */
-  function addRead({ words, chars }) {
-    read = { words: read.words + words, chars: read.chars + chars };
+  /** Adds the characters of a page shown to the reader to the next report. */
+  function addRead(chars) {
+    readChars += chars;
   }
 
   /** Adds the characters recognized by OCR to the next report. */
@@ -36,17 +36,17 @@ export function createActivityTracker({ getMode }) {
       .map(([mode, value]) => ({
         mode,
         seconds: value,
-        ...(mode === "read" ? { words: read.words, chars: read.chars, scanned } : {}),
+        ...(mode === "read" ? { chars: readChars, scanned } : {}),
       }))
-      .filter((batch) => batch.seconds || batch.words || batch.chars || batch.scanned);
+      .filter((batch) => batch.seconds || batch.chars || batch.scanned);
     for (const mode of Object.keys(seconds)) seconds[mode] = 0;
-    read = { words: 0, chars: 0 };
+    readChars = 0;
     scanned = 0;
     return Promise.all(batches.map((batch) => (
       sendActivity(batch).catch(() => {
         // The server is unavailable: keep the numbers for the next report.
         seconds[batch.mode] += batch.seconds;
-        addRead({ words: batch.words ?? 0, chars: batch.chars ?? 0 });
+        addRead(batch.chars ?? 0);
         addScanned(batch.scanned ?? 0);
       })
     )));

@@ -309,7 +309,7 @@ class UserFlowTests(unittest.TestCase):
         self.assertTrue(all(card["state"] in {"review", "learning"} for card in cards))
 
     def test_progress_shows_what_was_done(self):
-        self.post("/api/activity", {"mode": "read", "seconds": 120, "words": 300, "chars": 1500})
+        self.post("/api/activity", {"mode": "read", "seconds": 120, "chars": 1500})
         self.go("Progress")
         tiles = self.page.locator("#progressTiles")
         expect(tiles).to_contain_text("2 min")

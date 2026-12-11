@@ -15,10 +15,10 @@ def at(days_ago, hour=12):
 
 
 class ActivityValidationTests(unittest.TestCase):
-    def test_accepts_time_and_words(self):
+    def test_accepts_time_and_characters(self):
         self.assertEqual(
-            validate_activity({"mode": "read", "seconds": 60, "words": 120, "chars": 700, "scanned": 5}),
-            {"mode": "read", "seconds": 60, "words": 120, "chars": 700, "scanned": 5},
+            validate_activity({"mode": "read", "seconds": 60, "chars": 700, "scanned": 5}),
+            {"mode": "read", "seconds": 60, "chars": 700, "scanned": 5},
         )
 
     def test_rejects_bad_input(self):
@@ -37,7 +37,7 @@ class ActivityValidationTests(unittest.TestCase):
 class BuildStatsTests(unittest.TestCase):
     def test_sums_per_day_and_fills_empty_days(self):
         stats = build_stats(
-            activity=[("read", at(0), 600, 500, 3100, 400), ("study", at(0, 18), 120, 0, 0, 0), ("trainer", at(2), 90, 0, 0, 0)],
+            activity=[("read", at(0), 600, 3100, 400), ("study", at(0, 18), 120, 0, 0), ("trainer", at(2), 90, 0, 0)],
             reviews=[(at(0), "good"), (at(0, 13), "again")],
             created=[at(0), at(1)],
             today=TODAY,
@@ -45,7 +45,7 @@ class BuildStatsTests(unittest.TestCase):
         )
         today, yesterday, two_days = stats["days"][2], stats["days"][1], stats["days"][0]
         self.assertEqual(today["date"], "2026-12-11")
-        self.assertEqual((today["read_seconds"], today["study_seconds"], today["words_read"]), (600, 120, 500))
+        self.assertEqual((today["read_seconds"], today["study_seconds"]), (600, 120))
         self.assertEqual((today["chars_read"], today["chars_scanned"]), (3100, 400))
         self.assertEqual((today["reviews"], today["new_words"]), (2, 1))
         self.assertEqual(yesterday["new_words"], 1)
@@ -57,9 +57,9 @@ class BuildStatsTests(unittest.TestCase):
         self.assertEqual(stats["streak"], 2)
 
     def test_streak_counts_consecutive_days_and_may_start_yesterday(self):
-        activity = [("read", at(d), 60, 0, 0, 0) for d in (1, 2, 3, 5)]
+        activity = [("read", at(d), 60, 0, 0) for d in (1, 2, 3, 5)]
         self.assertEqual(build_stats(activity, [], [], TODAY, 7)["streak"], 3)
-        activity.append(("read", at(0), 60, 0, 0, 0))
+        activity.append(("read", at(0), 60, 0, 0))
         self.assertEqual(build_stats(activity, [], [], TODAY, 7)["streak"], 4)
 
     def test_no_activity_means_no_streak_and_no_retention(self):

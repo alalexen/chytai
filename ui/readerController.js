@@ -1,5 +1,5 @@
 import { pageOfSentence, paginateSentences } from "../utils/pagination.js";
-import { countChars, countWords } from "../utils/stats.js";
+import { countChars } from "../utils/stats.js";
 import { containsHebrew, splitIntoSentences } from "../utils/hebrew.js";
 
 /** Coordinates editable Hebrew text, reading pages and clickable words. */
@@ -8,7 +8,7 @@ export function createReaderController({
   state,
   texts, // remembers the texts read in this session
   wordPanel, // opens the clicked word and closes the panel
-  onPageShown, // { text, index, words, chars } for a reading page shown for the first time
+  onPageShown, // (characters) for a reading page shown for the first time
 }) {
   let sentences = [];
   let pageStarts = [0]; // index of the first sentence of every reading page
@@ -135,7 +135,7 @@ export function createReaderController({
     if (!shownPages.has(page)) {
       shownPages.add(page);
       const pageText = sentences.slice(pageStarts[page], end).join(" ");
-      onPageShown({ text: renderedText, index: page, words: countWords(pageText), chars: countChars(pageText) });
+      onPageShown(countChars(pageText));
     }
   }
 

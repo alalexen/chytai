@@ -83,13 +83,13 @@ class DatabaseFeatureTests(unittest.TestCase):
 
         cards = save_flashcard({"word": "ספר", "sentence": "", "translations": {"en": "book", "ru": "", "uk": ""}})
         rate_flashcard(cards[0]["id"], "good")
-        record_activity({"mode": "read", "seconds": 90, "words": 250, "chars": 1200, "scanned": 300})
+        record_activity({"mode": "read", "seconds": 90, "chars": 1200, "scanned": 300})
         record_activity({"mode": "study", "seconds": 30})
         stats = get_stats(7)
         today = stats["days"][-1]
         self.assertEqual(len(stats["days"]), 7)
         self.assertEqual((today["read_seconds"], today["study_seconds"]), (90, 30))
-        self.assertEqual((today["words_read"], today["chars_read"], today["chars_scanned"]), (250, 1200, 300))
+        self.assertEqual((today["chars_read"], today["chars_scanned"]), (1200, 300))
         self.assertEqual((today["reviews"], today["new_words"]), (1, 1))
         self.assertEqual((stats["streak"], stats["retention"], stats["due"]), (1, 100, 0))
 

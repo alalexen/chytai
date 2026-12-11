@@ -218,7 +218,6 @@ class StudySession(Base):
     )
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     active_seconds: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    words_read: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     chars_read: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     chars_scanned: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
 

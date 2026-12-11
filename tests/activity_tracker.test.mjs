@@ -18,16 +18,16 @@ globalThis.fetch = async (url, options) => {
 
 const { createActivityTracker } = await import("../ui/activityTracker.js");
 
-test("reports active seconds with the words and characters read, then starts over", async () => {
+test("reports active seconds with the characters read, then starts over", async () => {
   sent.length = 0;
   const tracker = createActivityTracker({ getMode: () => "read" });
   const [tick] = intervals.slice(-2);
   tick();
   tick();
-  tracker.addRead({ words: 250, chars: 1200 });
+  tracker.addRead(1200);
   tracker.addScanned(900);
   await tracker.flush();
-  assert.deepEqual(sent.map((item) => item.body), [{ mode: "read", seconds: 2, words: 250, chars: 1200, scanned: 900 }]);
+  assert.deepEqual(sent.map((item) => item.body), [{ mode: "read", seconds: 2, chars: 1200, scanned: 900 }]);
   sent.length = 0;
   await tracker.flush();
   assert.deepEqual(sent, [], "nothing left to report");
