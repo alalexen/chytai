@@ -74,11 +74,10 @@ function buildWordStructure(word, segments, provider) {
 }
 
 /**
- * Requests Hebrew morphological segmentation from the local HebPipe backend.
+ * Requests Hebrew morphological segmentation from the local HebPipe backend and normalizes the response.
  * Raw segments are preserved even when they cannot be classified as known
  * prefixes, so the UI can show the analyzer result instead of hiding it.
  */
-/** Requests Hebrew segmentation and normalizes the response. */
 export async function analyzeHebrewMorphology(word) {
   const cleanWord = stripHebrewMarks(word.trim());
 

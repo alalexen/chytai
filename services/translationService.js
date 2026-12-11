@@ -163,10 +163,9 @@ async function translateWithGoogle(text, targetLanguage, refresh) {
 }
 
 /**
- * Translates Hebrew into multiple target languages.
+ * Translates Hebrew into the enabled languages.
  * Google NMT falls back to MyMemory when the local Google backend is unavailable.
  */
-/** Collects translations in the enabled interface languages. */
 export async function translateIntoLanguages(
   text,
   targetLanguages,

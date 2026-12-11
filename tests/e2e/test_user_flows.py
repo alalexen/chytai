@@ -158,6 +158,30 @@ class UserFlowTests(unittest.TestCase):
         self.page.locator("#notesList").get_by_role("button", name="Delete").click()
         expect(self.page.locator("#notesList")).to_contain_text("haven’t added any notes yet")
 
+    def test_saved_words_can_be_searched_and_deleted(self):
+        self.post("/api/flashcards", CARD)
+        self.post("/api/flashcards", OTHER_CARD)
+        self.page.reload()
+        self.go("Saved")
+        expect(self.page.locator(".vocab-tile")).to_have_count(2)
+        self.page.fill("#savedSearch", "house")
+        expect(self.page.locator(".vocab-tile")).to_have_count(1)
+        self.page.locator(".vocab-tile-face").click()
+        self.page.get_by_role("button", name="Delete word").click()
+        expect(self.page.locator("#savedWordsStatus")).to_have_text("Word deleted.")
+        self.page.fill("#savedSearch", "")
+        expect(self.page.locator(".vocab-tile")).to_have_count(1)
+
+    def test_a_day_in_the_calendar_lists_its_words_and_starts_study(self):
+        self.post("/api/flashcards", CARD)
+        self.page.reload()
+        self.go("Calendar")
+        self.page.locator(".calendar-day.is-today").click()
+        expect(self.page.locator('[data-page="day"]')).to_be_visible()
+        expect(self.page.locator("#dayWordsList .vocab-row")).to_have_count(1)
+        self.page.click("#studyDayButton")
+        expect(self.page.locator("#studyWord")).to_have_text("ספר")
+
     def test_texts_can_be_named_saved_and_found_again(self):
         self.read(SENTENCE)
         self.go("Texts")

@@ -1,11 +1,10 @@
 /**
- * Prepares a book-page photo for OCR.
+ * Prepares a book-page photo for OCR without altering its source file.
  *
  * The image is resized to a useful OCR resolution and receives mild grayscale
  * and contrast enhancement. This improves recognition while preserving Hebrew
  * letter shapes better than aggressive thresholding.
  */
-/** Prepares an image for text recognition without altering its source file. */
 export async function preprocessImageForOcr(file) {
   const bitmap = await createImageBitmap(file);
 

@@ -82,10 +82,7 @@ function scoreHebrewVoice(voice) {
   return score;
 }
 
-/**
- * Returns Hebrew voices exposed by the browser.
- */
-/** Returns the browser's available Hebrew voices. */
+/** Returns the Hebrew voices the browser offers. */
 export function getHebrewVoices() {
   return (window.speechSynthesis?.getVoices() ?? [])
     .map((voice) => ({
@@ -97,18 +94,12 @@ export function getHebrewVoices() {
     .map(({ voice }) => voice);
 }
 
-/**
- * Returns the best local Hebrew voice currently exposed by the browser.
- */
-/** Selects the most appropriate built-in Hebrew voice. */
+/** Selects the best built-in Hebrew voice the browser offers. */
 export function getPreferredHebrewVoice() {
   return getHebrewVoices()[0] || null;
 }
 
-/**
- * Checks whether the local server has Google Cloud TTS credentials.
- */
-/** Loads optional available Google text-to-speech voices. */
+/** Loads the Google text-to-speech voices when the local server has Google credentials (none otherwise). */
 export async function getGoogleTtsVoices() {
   try {
     const response = await fetch("/api/tts/status", {
@@ -129,10 +120,7 @@ export async function getGoogleTtsVoices() {
   }
 }
 
-/**
- * Subscribes to browser voice-list changes.
- */
-/** Registers a callback for changes in browser speech voices. */
+/** Registers a callback for changes in the browser's voice list. */
 export function onVoicesChanged(callback) {
   window.speechSynthesis?.addEventListener?.("voiceschanged", callback);
 }
@@ -313,10 +301,9 @@ async function speakWithGoogle(text, rate, voiceURI, sessionId) {
 }
 
 /**
- * Speaks Hebrew using Google WaveNet when a Google voice is selected.
- * If Google is unavailable, it falls back to the browser Hebrew voice.
+ * Speaks Hebrew with the requested voice: Google WaveNet when a Google voice is
+ * selected, otherwise (or when Google is unavailable) the browser's Hebrew voice.
  */
-/** Selects an available speech implementation for the requested voice. */
 export async function speakHebrew(text, rate = 1, voiceURI = "") {
   const cleanText = text.trim();
 

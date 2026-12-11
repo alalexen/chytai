@@ -1,4 +1,5 @@
 import { stripHebrewMarks } from "./hebrew.js";
+import { isDue } from "./savedWords.js";
 
 const HEBREW_MARKS = "[\\u0591-\\u05C7]*";
 const HEBREW_RANGE = "\\u0590-\\u05FF";
@@ -29,11 +30,6 @@ export function shuffle(items, random = Math.random) {
     [result[index], result[other]] = [result[other], result[index]];
   }
   return result;
-}
-
-/** True when a card has never been reviewed or its review time has come. */
-export function isDue(card, now = Date.now()) {
-  return !card.nextReviewAt || Date.parse(card.nextReviewAt) <= now;
 }
 
 /** Cards that can be played as a fill-the-blank question, each with its blanked sentence. */
