@@ -1,19 +1,25 @@
 import { initializeFlashcards } from "./services/flashcardsService.js";
 import { loadSettings } from "./services/settingsService.js";
 import { elements, translationElements } from "./ui/elements.js";
+import { fetchReadWordsByDay, recordReadPage } from "./services/readingService.js";
+import { createActivityTracker } from "./ui/activityTracker.js";
 import { createImageController } from "./ui/imageController.js";
 import { createNavigationController } from "./ui/navigationController.js";
+import { createNotesController } from "./ui/notesController.js";
+import { createProgressController } from "./ui/progressController.js";
 import { createReaderController } from "./ui/readerController.js";
 import { createSettingsController } from "./ui/settingsController.js";
 import { createTextsController } from "./ui/textsController.js";
 import { createSpeechController } from "./ui/speechController.js";
 import { createThemeController } from "./ui/themeController.js";
+import { createTrainerController } from "./ui/trainerController.js";
 import { initializeSessionTimer } from "./ui/sessionTimer.js";
 import { createVocabularyController } from "./ui/vocabularyController.js";
 import { createWordSaveController } from "./ui/wordSaveController.js";
 
 const state = {
   selectedImage: null,
+  imageBatch: [], // photos chosen together; recognized one after another (empty for a single photo)
   originalImage: null,
   previewUrl: "",
   cropSelection: null,
@@ -27,28 +33,38 @@ const state = {
   isTextWorkspaceExpanded: false,
   settings: loadSettings(),
   flashcards: [],
+  readWordsByDay: {}, // words on newly read pages per day, for the calendar
   vocabularyReady: false,
 };
 
-const texts = createTextsController({
+/** Shows a saved text or note in the reader. Called on click only, after everything below exists. */
+function openTextInReader(text) {
+  speech.stop(); // never keep reading the previous text
+  elements.editableText.value = text;
+  navigation.show("read");
+  reader.setReaderMode("reader");
+}
+
+const texts = createTextsController({ elements, state, openText: openTextInReader });
+// Which counted activity a page belongs to; other pages are not timed.
+const ACTIVITY_MODES = { read: "read", study: "study", trainer: "trainer" };
+const activity = createActivityTracker({ getMode: () => ACTIVITY_MODES[navigation.current()] ?? null });
+const reader = createReaderController({
   elements,
+  translationElements,
   state,
-  // Called on click only, after the reader and navigation below exist.
-  openText(text) {
-    speech.stop(); // never keep reading the previous text
-    elements.editableText.value = text;
-    navigation.show("read");
-    reader.setReaderMode("reader");
+  texts,
+  onPageShown(page) {
+    activity.addRead(page);
+    recordReadPage(page).catch((error) => console.error("Could not record read page:", error));
   },
 });
-const reader = createReaderController({ elements, translationElements, state, texts });
 const speech = createSpeechController({ elements, state, reader });
-const image = createImageController({ elements, state, reader });
-const theme = createThemeController({ elements, state });
+const image = createImageController({ elements, state, reader, onScanned: activity.addScanned });
+createThemeController({ elements, state });
 const settings = createSettingsController({
   elements,
   state,
-  onThemeChanged: theme.apply,
   // Saved-word views show only the enabled languages, so redraw them after a change.
   onSaved: () => {
     vocabulary.updateCards(state.flashcards);
@@ -59,6 +75,20 @@ const settings = createSettingsController({
 const navigation = createNavigationController({
   elements,
   onLeaveRead: reader.closeWordPanel,
+  onShow(view) {
+    if (view === "progress") {
+      activity.flush().then(progress.load); // so the page includes what was just done
+    }
+    if (view === "trainer") trainer.show();
+    if (view === "calendar") {
+      fetchReadWordsByDay()
+        .then((days) => {
+          state.readWordsByDay = days;
+          vocabulary.updateCards(state.flashcards);
+        })
+        .catch((error) => console.error("Could not load read pages:", error));
+    }
+  },
 });
 
 const vocabulary = createVocabularyController({
@@ -66,6 +96,19 @@ const vocabulary = createVocabularyController({
   state,
   speak: speech.speak,
   navigate: navigation.show,
+});
+
+const progress = createProgressController({ elements });
+const notes = createNotesController({
+  elements,
+  getSourceTitle: texts.currentTitle,
+  openText: openTextInReader,
+});
+const trainer = createTrainerController({
+  elements,
+  state,
+  speak: speech.speak,
+  onRoundFinished: () => vocabulary.updateCards(state.flashcards),
 });
 
 const savedWord = createWordSaveController({
@@ -120,6 +163,8 @@ elements.textWorkspace.addEventListener("click", (event) => {
   }
 });
 elements.editableText.addEventListener("input", reader.updateTextWorkspaceControls);
+elements.readerPagePrevious.addEventListener("click", () => reader.turnPage(-1));
+elements.readerPageNext.addEventListener("click", () => reader.turnPage(1));
 
 elements.speakButton.addEventListener("click", () => speech.readFrom(0));
 elements.resumeButton.addEventListener("click", speech.resume);
@@ -146,7 +191,6 @@ elements.saveSettingsButton.addEventListener("click", settings.save);
   elements.settingsOcrEngine,
   elements.settingsVoiceSelect,
   ...elements.translationLanguageInputs,
-  ...elements.appearanceInputs,
 ].forEach((control) => control.addEventListener("change", settings.updateSaveButton));
 
 document.addEventListener("keydown", (event) => {
@@ -182,3 +226,4 @@ async function loadVocabulary() {
 
 loadVocabulary();
 texts.load();
+notes.load();

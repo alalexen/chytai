@@ -29,8 +29,10 @@
         <button id="navRead" data-nav="read" class="sidebar-link is-active" aria-current="page" type="button">Read</button>
         <button id="navSaved" data-nav="saved" class="sidebar-link" type="button">Saved Words</button>
         <button id="navTexts" data-nav="texts" class="sidebar-link" type="button">Saved Texts</button>
+        <button id="navNotes" data-nav="notes" class="sidebar-link" type="button">Notes</button>
         <button id="navCalendar" data-nav="calendar" class="sidebar-link" type="button">Calendar</button>
-        <button id="openSettingsButton" class="sidebar-link" type="button">Settings</button>
+        <button id="navTrainer" data-nav="trainer" class="sidebar-link" type="button">Trainer</button>
+        <button id="navProgress" data-nav="progress" class="sidebar-link" type="button">Progress</button>
       </nav>
     </aside>
 
@@ -40,6 +42,7 @@
           <span aria-hidden="true" class="clock-symbol">◷</span>
           <div><time id="sessionTimer" datetime="PT0S">00:00:00</time><span class="session-timer-label">Reading session</span></div>
         </div>
+        <button id="openSettingsButton" class="topbar-button" type="button" aria-label="Settings" title="Settings">⚙</button>
         <button
           id="themeToggle"
           class="theme-toggle"
@@ -66,10 +69,10 @@
       <p class="upload-intro">Add an image of a Hebrew page to recognize its text.</p>
       <label class="upload-zone" for="imageInput">
         <span class="upload-icon" aria-hidden="true">↥</span>
-        <span class="upload-title">Choose a file</span>
+        <span class="upload-title">Choose photos</span>
       </label>
-      <p class="upload-help">JPG, PNG or WEBP</p>
-      <input id="imageInput" type="file" accept="image/*" />
+      <p class="upload-help">JPG, PNG or WEBP · up to 10 photos</p>
+      <input id="imageInput" type="file" accept="image/*" multiple />
 
       <div id="imageWorkspace" class="image-workspace hidden">
         <div id="imagePreviewFrame" class="image-preview-frame">
@@ -81,6 +84,8 @@
           />
           <div id="cropSelection" class="crop-selection hidden" aria-hidden="true"></div>
         </div>
+
+        <ol id="imageQueue" class="image-queue hidden" aria-label="Photos"></ol>
 
         <div class="image-choice-actions">
           <button id="recognizeButton" type="button" disabled>Recognize text</button>
@@ -150,6 +155,11 @@
         ></textarea>
 
         <div id="reader" class="reader hidden" dir="rtl" lang="he"></div>
+        <nav id="readerPager" class="reader-pager hidden" aria-label="Reading pages">
+          <button id="readerPagePrevious" class="secondary" type="button">← Previous</button>
+          <span id="readerPageLabel" aria-live="polite">Page 1 of 1</span>
+          <button id="readerPageNext" class="secondary" type="button">Next →</button>
+        </nav>
       </div>
 
       <div class="text-workspace-actions">
@@ -298,6 +308,16 @@
         <div id="savedTextsList" class="texts-list"></div>
       </section>
 
+      <section class="page-view hidden" data-page="notes" id="notesView" aria-labelledby="notesTitle">
+        <header class="page-heading">
+          <div class="page-heading-text">
+            <div><h1 id="notesTitle" tabindex="0" data-hint="Passages you selected while reading. Select text in Read and choose Add to Notes." aria-description="Passages you selected while reading. Select text in Read and choose Add to Notes.">Notes</h1></div>
+          </div>
+        </header>
+        <p id="notesStatus" class="status" role="status" aria-live="polite"></p>
+        <div id="notesList" class="texts-list"></div>
+      </section>
+
       <section class="page-view hidden" data-page="calendar" id="calendarView" aria-labelledby="calendarPageTitle">
         <header class="page-heading"><div class="page-heading-text"><div><h1 id="calendarPageTitle" tabindex="0" data-hint="See when you saved new words and revisit them anytime." aria-description="See when you saved new words and revisit them anytime.">Word Calendar</h1></div>
         </div></header>
@@ -317,9 +337,9 @@
           <aside class="calendar-insights" aria-label="Monthly summary">
             <div class="card calendar-summary"><h2>This month</h2>
               <div><strong id="calendarMonthlyWords">0</strong><span>Words added this month</span></div>
+              <div><strong id="calendarMonthlyPages">0</strong><span>New pages read this month</span></div>
               <div><strong id="calendarPeak">0 words</strong><span>Most words in a day</span></div>
               <div><strong id="calendarActiveDays">0</strong><span>Days with new words</span></div>
-              <p>Select a date to open its word list and study those words.</p>
             </div>
           </aside>
         </div>
@@ -362,8 +382,42 @@
           </div>
         </div>
       </section>
+
+      <section class="page-view hidden" data-page="trainer" id="trainerView" aria-labelledby="trainerTitle">
+        <header class="page-heading"><div class="page-heading-text"><div><h1 id="trainerTitle" tabindex="0" data-hint="Short exercises on your saved words. Answers feed the review schedule." aria-description="Short exercises on your saved words. Answers feed the review schedule.">Trainer</h1></div>
+        </div></header>
+        <p id="trainerStatus" class="status" role="status" aria-live="polite"></p>
+        <div id="trainerMenu" class="trainer-menu">
+          <button id="trainerClozeStart" class="card trainer-tile" type="button">
+            <strong>Fill the blank</strong>
+            <span>Choose the missing word in a sentence from your texts.</span>
+            <small id="trainerClozeInfo"></small>
+          </button>
+        </div>
+        <div id="trainerSession" class="card trainer-card hidden"></div>
+      </section>
+
+      <section class="page-view hidden" data-page="progress" id="progressView" aria-labelledby="progressTitle">
+        <header class="page-heading"><div class="page-heading-text"><div><h1 id="progressTitle" tabindex="0" data-hint="Time spent, pages read and words reviewed. Only active time is counted." aria-description="Time spent, pages read and words reviewed. Only active time is counted.">Progress</h1></div>
+        </div></header>
+        <p id="progressStatus" class="status" role="status" aria-live="polite"></p>
+        <div id="progressTiles" class="progress-tiles"></div>
+        <div class="card progress-chart-card">
+          <div class="chart-toolbar">
+            <div id="progressMetrics" class="segmented" role="group" aria-label="Measure"></div>
+            <div id="progressRanges" class="segmented" role="group" aria-label="Period"></div>
+          </div>
+          <p id="progressTotal" class="chart-total"></p>
+          <div id="progressChart" class="chart" role="img"></div>
+          <div id="progressAxis" class="chart-axis" aria-hidden="true"></div>
+          <p id="progressReadout" class="chart-readout" aria-live="off"></p>
+          <ul id="progressLegend" class="chart-legend"></ul>
+          <p class="chart-note">One page is about 250 words. Time counts only while you are active in Read, Study or Trainer.</p>
+        </div>
+      </section>
     </main>
   </div>
+  <button id="saveNoteButton" class="note-fab hidden" type="button">Add to Notes</button>
   <div id="settingsBackdrop" class="settings-backdrop hidden" aria-hidden="true">
     <section
       id="settingsModal"
@@ -385,14 +439,6 @@
           title="Close"
         >×</button>
       </div>
-
-      <fieldset class="appearance-settings">
-        <legend>Appearance</legend>
-        <div class="appearance-options">
-          <label><input type="radio" name="appearance" value="light" checked /><span aria-hidden="true">☀</span> Light</label>
-          <label><input type="radio" name="appearance" value="dark" /><span aria-hidden="true">☾</span> Dark</label>
-        </div>
-      </fieldset>
 
       <div class="settings-grid">
         <label class="settings-field">

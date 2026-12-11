@@ -4,11 +4,13 @@ A local-first web app for studying Hebrew from real text. Paste a text or upload
 
 ## Features
 
-- **Read**: paste text or upload a page image (local Tesseract OCR or Google Vision), clickable words, full-screen reading view.
+- **Read**: paste text or upload up to 10 page photos at once (local Tesseract OCR or Google Vision, read one after another into one text), clickable words, reading pages of about 250 words, full-screen reading view.
 - **Word structure**: possible split into prefixes and base word, e.g. `למקום` → `ל` + `מקום` (HebPipe segmentation; it can be wrong, so it is labeled "possible").
 - **Translation**: Google Translate first, MyMemory as the automatic fallback (so it works without Google credentials); results are cached in the browser. Choose any of English, Russian and Ukrainian.
 - **Read aloud**: sentence-by-sentence speech with a highlight, Stop and Resume; click a word to mark where to continue.
 - **Saved Words**: searchable vocabulary, spaced-repetition Study view, monthly calendar.
+- **Trainer**: short exercises on saved words; "Fill the blank" asks for the missing word of a saved sentence and feeds the review schedule.
+- **Progress**: active time, pages read, reviews and new words per day (chart), streak and retention.
 - **Saved Texts**: texts of the current session with their sentence translations, which can be stored permanently.
 - Light and dark themes (Swiss style).
 

@@ -25,14 +25,18 @@ test("old inline flashcard and review blocks are removed", () => {
   assert.match(html, /data-page="calendar"/);
   assert.match(html, /data-page="day"/);
   assert.match(html, /data-page="study"/);
+  assert.match(html, /data-page="trainer"/);
+  assert.match(html, /data-page="progress"/);
+  assert.match(html, /data-page="notes"/);
   assert.match(html, /id="resumeButton"/);
   assert.match(html, /<h1[^>]*>Read<\/h1>/);
 });
 
-test("all central vocabulary controller element names are bound", () => {
+test("controller element names are bound", () => {
   const elements = source("ui/elements.js");
-  const controller = source("ui/vocabularyController.js");
   const declared = new Set([...elements.matchAll(/^\s*(\w+): requiredElement/gm)].map((m) => m[1]));
-  const names = [...controller.matchAll(/elements\.(\w+)/g)].map((m) => m[1]);
-  for (const name of names) assert.ok(declared.has(name), "Unbound UI reference: " + name);
+  for (const file of ["vocabularyController", "trainerController", "progressController", "navigationController", "imageController", "readerController", "notesController", "textsController"]) {
+    const names = [...source(`ui/${file}.js`).matchAll(/elements\.(\w+)/g)].map((m) => m[1]);
+    for (const name of names) assert.ok(declared.has(name), `Unbound UI reference in ${file}: ${name}`);
+  }
 });

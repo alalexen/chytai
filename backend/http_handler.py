@@ -4,10 +4,11 @@ import json
 import logging
 import math
 from http.server import SimpleHTTPRequestHandler
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 from sqlalchemy.exc import SQLAlchemyError
 
+from .activity import record_activity
 from .database import check_database_connection
 from .flashcards import (
     delete_flashcard,
@@ -24,7 +25,10 @@ from .google_cloud import (
 )
 from .models import TRANSLATION_LANGUAGES
 from .morphology import analyze_hebrew_word, check_hebpipe_runtime
-from .texts import delete_text, list_texts, save_text
+from .notes import delete_note, list_notes, rename_note, save_note
+from .reading import read_words_by_day, record_pages
+from .stats import get_stats
+from .texts import delete_text, list_texts, rename_text, save_text
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +42,37 @@ PUBLIC_FILES = {"index.html", "app.js", "styles.css"}
 PUBLIC_DIRS = {"styles", "ui", "services", "utils"}
 PUBLIC_EXTENSIONS = {".html", ".js", ".css", ".webp", ".png", ".svg", ".ico"}
 LOCAL_HOSTNAMES = {"127.0.0.1", "localhost", "::1"}
+BULK_JSON_BYTES = 2_000_000
+
+# Database-backed JSON endpoints, by path: (label for error messages, action[, request size limit]).
+DB_READ_ROUTES = {
+    "/api/texts": ("Saved texts", list_texts),
+    "/api/flashcards": ("Flashcards", list_flashcards),
+    "/api/notes": ("Notes", list_notes),
+    "/api/read-pages": ("Progress", read_words_by_day),
+}
+DB_WRITE_ROUTES = {
+    "/api/texts": ("Saved texts", save_text, BULK_JSON_BYTES),
+    "/api/flashcards": ("Flashcards", save_flashcard, MAX_JSON_REQUEST_BYTES),
+    "/api/flashcards/import": ("Flashcards", import_flashcards, BULK_JSON_BYTES),
+    "/api/notes": ("Notes", save_note, MAX_JSON_REQUEST_BYTES),
+    "/api/read-pages": ("Progress", record_pages, MAX_JSON_REQUEST_BYTES),
+    "/api/activity": ("Progress", record_activity, MAX_JSON_REQUEST_BYTES),
+}
+# Records addressed by ID, by URL prefix: (label, delete action, rename action or None).
+ITEM_ROUTES = {
+    "/api/texts/": ("Saved texts", delete_text, rename_text),
+    "/api/notes/": ("Notes", delete_note, rename_note),
+    "/api/flashcards/": ("Flashcards", delete_flashcard, None),
+}
+
+
+def find_item_route(path):
+    """Match /api/<kind>/<id>: returns (label, id text, delete action, rename action) or None."""
+    for prefix, (label, delete, rename) in ITEM_ROUTES.items():
+        if path.startswith(prefix):
+            return label, path.removeprefix(prefix), delete, rename
+    return None
 
 
 def is_public_path(url_path):
@@ -135,6 +170,19 @@ class HebrewReaderHandler(SimpleHTTPRequestHandler):
             logger.exception("%s delete failed", label)
             self.send_json(503, {"error": f"{label} database is unavailable."})
 
+    def send_rename_result(self, label, action, identifier):
+        """Rename by numeric ID with a JSON body: 404 when the record does not exist."""
+        try:
+            if not is_record_id(identifier):
+                raise ValueError("Invalid ID.")
+            result = action(int(identifier), self.read_json_payload())
+            self.send_json(200 if result else 404, result or {"error": "Not found."})
+        except ValueError as error:
+            self.send_json(400, {"error": str(error)})
+        except Exception:
+            logger.exception("%s rename failed", label)
+            self.send_json(503, {"error": f"{label} database is unavailable."})
+
     def send_json(self, status, payload):
         """Send a JSON response with the requested HTTP status."""
         body = json.dumps(payload).encode("utf-8")
@@ -198,12 +246,16 @@ class HebrewReaderHandler(SimpleHTTPRequestHandler):
         """Route read-only HTTP requests to supported endpoints."""
         path = urlparse(self.path).path
 
-        if path == "/api/texts":
-            self.send_db_result("Saved texts", list_texts)
+        if path in DB_READ_ROUTES:
+            self.send_db_result(*DB_READ_ROUTES[path])
             return
 
-        if path == "/api/flashcards":
-            self.send_db_result("Flashcards", list_flashcards)
+        if path == "/api/stats":
+            days = parse_qs(urlparse(self.path).query).get("days", ["30"])[0]
+            if not (days.isascii() and days.isdecimal()):
+                self.send_json(400, {"error": "days must be a number."})
+                return
+            self.send_db_result("Progress", get_stats, int(days))
             return
 
         if path == "/api/database/status":
@@ -289,20 +341,9 @@ class HebrewReaderHandler(SimpleHTTPRequestHandler):
                 self.send_json(503, {"error": "Review database is unavailable."})
             return
 
-        if path == "/api/texts":
-            self.send_db_result(
-                "Saved texts", lambda: save_text(self.read_json_payload(max_bytes=2_000_000))
-            )
-            return
-
-        if path == "/api/flashcards":
-            self.send_db_result("Flashcards", lambda: save_flashcard(self.read_json_payload()))
-            return
-
-        if path == "/api/flashcards/import":
-            self.send_db_result(
-                "Flashcards", lambda: import_flashcards(self.read_json_payload(max_bytes=2_000_000))
-            )
+        if path in DB_WRITE_ROUTES:
+            label, action, max_bytes = DB_WRITE_ROUTES[path]
+            self.send_db_result(label, lambda: action(self.read_json_payload(max_bytes)))
             return
 
         if path == "/api/tts":
@@ -323,13 +364,21 @@ class HebrewReaderHandler(SimpleHTTPRequestHandler):
 
         self.send_error(404)
 
+    def do_PATCH(self):
+        """Rename a saved text or a note."""
+        route = find_item_route(urlparse(self.path).path)
+        if route and route[3]:
+            label, identifier, _delete, rename = route
+            self.send_rename_result(label, rename, identifier)
+        else:
+            self.send_error(404)
+
     def do_DELETE(self):
-        """Delete a saved card or saved text through the local API."""
-        path = urlparse(self.path).path
-        if path.startswith("/api/texts/"):
-            self.send_delete_result("Saved texts", delete_text, path.removeprefix("/api/texts/"))
-        elif path.startswith("/api/flashcards/"):
-            self.send_delete_result("Flashcards", delete_flashcard, path.removeprefix("/api/flashcards/"))
+        """Delete a saved card, saved text or note through the local API."""
+        route = find_item_route(urlparse(self.path).path)
+        if route:
+            label, identifier, delete, _rename = route
+            self.send_delete_result(label, delete, identifier)
         else:
             self.send_error(404)
 

@@ -1,4 +1,5 @@
-/** All date grouping uses the browser's local calendar, not UTC boundaries. */
+import { collapseWhitespace } from "./hebrew.js";
+
 /** Converts a timestamp into a date key in the reader's local timezone. */
 export function localDayKey(value) {
   if (value === null || value === undefined || value === "") return null;
@@ -40,4 +41,21 @@ export function sortSavedCards(cards, order = "newest") {
     return order === "oldest" ? timeA - timeB : timeB - timeA;
   });
   return result;
+}
+
+/** Formats a timestamp as "Dec 11, 2026, 6:20 PM" in the reader's timezone. */
+export function formatDateTime(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
+}
+
+/** The automatic name of a text or note: its first 80 characters on one line. */
+export function defaultTitle(text) {
+  return collapseWhitespace(text).slice(0, 80);
+}
+
+/** Returns the card list with one card replaced by its updated version (e.g. after a review). */
+export function mergeReviewedCard(cards, updated) {
+  return cards.map((card) => (card.id === updated.id ? { ...card, ...updated } : card));
 }

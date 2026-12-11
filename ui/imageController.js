@@ -1,7 +1,12 @@
-import { recognizeHebrewText } from "../services/ocrService.js";
+import { recognizeHebrewBatch } from "../services/ocrService.js";
+import { countChars } from "../utils/stats.js";
+import { node } from "./dom.js";
+
+const MAX_IMAGES = 10;
 
 /** Coordinates image selection, cropping and recognition. */
-export function createImageController({ elements, state, reader }) {
+export function createImageController({ elements, state, reader, onScanned }) {
+  let ocrRun = 0; // changes when recognition starts or the photos are removed, so a stale run stops
   /** Replaces the preview URL and releases the old one. */
   function setImagePreview(file) {
     if (state.previewUrl) {
@@ -133,22 +138,48 @@ export function createImageController({ elements, state, reader }) {
       "Crop cancelled. Current image is ready for recognition.";
   }
 
-  /** Loads the newly chosen image for cropping or recognition. */
-  function handleFileSelection() {
-    const [file] = elements.imageInput.files;
+  /** Lists the chosen photos with their recognition state (only when there are several). */
+  function renderQueue(files) {
+    elements.imageQueue.classList.toggle("hidden", files.length < 2);
+    elements.imageQueue.replaceChildren(...files.map((file, index) => {
+      const item = node("li");
+      item.append(node("span", "", `${index + 1}. ${file.name}`), node("span", "", "waiting"));
+      item.dataset.state = "waiting";
+      return item;
+    }));
+  }
 
-    if (!file) {
+  /** Updates one line of the photo list. */
+  function setQueueState(index, itemState) {
+    const item = elements.imageQueue.children[index];
+    if (!item) return;
+    item.dataset.state = itemState;
+    item.lastChild.textContent = itemState === "active" ? "reading…" : itemState;
+  }
+
+  /** Loads the newly chosen photos: one can be cropped, several are recognized in turn. */
+  function handleFileSelection() {
+    const chosen = [...elements.imageInput.files];
+    const files = chosen.slice(0, MAX_IMAGES);
+
+    if (!files.length) {
       return;
     }
 
-    state.originalImage = file;
-    state.selectedImage = file;
+    const isBatch = files.length > 1;
+    state.imageBatch = isBatch ? files : [];
+    state.originalImage = files[0];
+    state.selectedImage = files[0];
     setCropMode(false);
-    setImagePreview(file);
+    setImagePreview(files[0]);
+    renderQueue(files);
+    elements.imageWorkspace.classList.toggle("is-batch", isBatch);
     elements.imageWorkspace.classList.remove("is-cropped");
     elements.recognizeButton.disabled = false;
-    elements.ocrStatus.textContent =
-      "Image loaded. Crop it if you only need part of the page.";
+    const skipped = chosen.length - files.length;
+    elements.ocrStatus.textContent = isBatch
+      ? `${files.length} photos loaded${skipped ? ` (the first ${MAX_IMAGES} of ${chosen.length})` : ""}. They are recognized one after another into one text.`
+      : "Image loaded. Crop it if you only need part of the page.";
   }
 
   /** Creates a cropped image from display-space coordinates. */
@@ -230,60 +261,88 @@ export function createImageController({ elements, state, reader }) {
     }
   }
 
-  /** Recognizes the selected page and writes extracted text to the editor. */
+  /** Recognizes the selected photo(s) and writes the joined text to the editor. */
   async function runOcr() {
     if (!state.selectedImage) {
       return;
     }
 
+    const images = state.imageBatch.length ? state.imageBatch : [state.selectedImage];
+    const isBatch = images.length > 1;
+    let current = 0;
+    const run = ++ocrRun;
     elements.recognizeButton.disabled = true;
     elements.ocrProgress.value = 0;
     elements.ocrProgress.classList.remove("hidden");
 
     try {
-      const result = await recognizeHebrewText(
-        state.selectedImage,
-        state.settings.ocrEngine,
-        (status, progress) => {
+      const results = await recognizeHebrewBatch(images, state.settings.ocrEngine, {
+        isCancelled: () => run !== ocrRun,
+        onProgress(status, progress) {
+          if (run !== ocrRun) return;
           const percentage =
             typeof progress === "number"
               ? ` ${Math.round(progress * 100)}%`
               : "";
 
           if (typeof progress === "number") {
-            elements.ocrProgress.value = progress;
+            // One bar for the whole batch: finished photos plus the share of the current one.
+            elements.ocrProgress.value = (current + progress) / images.length;
           }
 
           elements.ocrStatus.textContent =
-            `${status || "Processing"}${percentage}`;
+            `${isBatch ? `Photo ${current + 1} of ${images.length}: ` : ""}${status || "Processing"}${percentage}`;
         },
-      );
+        onImageStart(index) {
+          current = index;
+          if (isBatch) {
+            setImagePreview(images[index]);
+            setQueueState(index, "active");
+          }
+        },
+        onImageDone(index, result) {
+          if (isBatch) setQueueState(index, result.failed ? "failed" : "done");
+        },
+      });
 
-      elements.editableText.value = result.text;
+      if (run !== ocrRun) return; // the photos were removed meanwhile
+
+      // One line break between photos: a sentence may continue on the next page.
+      const text = results.map((result) => result.text).filter(Boolean).join("\n");
+      const failed = results.filter((result) => result.failed).length;
+      if (!text) throw new Error("No text was recognized.");
+
+      onScanned(countChars(text));
+      elements.editableText.value = text;
       reader.setReaderMode("edit");
       reader.updateTextWorkspaceControls();
+      const usedGoogle = results.every((result) => result.failed || result.provider === "google-vision");
       elements.ocrStatus.textContent =
-        result.provider === "google-vision"
-          ? "Recognized with Google Vision"
-          : "Recognized with local Tesseract (default)";
+        `${isBatch ? `${images.length - failed} of ${images.length} photos recognized` : "Recognized"} with ${usedGoogle ? "Google Vision" : "local Tesseract"}` +
+        (failed ? `. ${failed} failed — try sharper photos for those.` : "");
     } catch (error) {
       console.error("Hebrew OCR failed:", error);
+      if (run !== ocrRun) return;
       elements.ocrStatus.textContent =
         "OCR failed. Try a sharper photo with the page filling most of the frame.";
     } finally {
-      elements.recognizeButton.disabled = false;
-      elements.ocrProgress.classList.add("hidden");
+      if (run === ocrRun) {
+        elements.recognizeButton.disabled = false;
+        elements.ocrProgress.classList.add("hidden");
+      }
     }
   }
 
   /** Releases image resources and resets temporary OCR state. */
   function clear() {
+    ocrRun += 1;
     if (state.previewUrl) {
       URL.revokeObjectURL(state.previewUrl);
       state.previewUrl = "";
     }
 
     state.selectedImage = null;
+    state.imageBatch = [];
     state.originalImage = null;
     state.cropSelection = null;
     state.isCropping = false;
@@ -292,6 +351,9 @@ export function createImageController({ elements, state, reader }) {
     elements.imageInput.value = "";
     elements.imagePreview.removeAttribute("src");
     elements.imageWorkspace.classList.add("hidden");
+    elements.imageWorkspace.classList.remove("is-batch");
+    elements.imageQueue.replaceChildren();
+    elements.imageQueue.classList.add("hidden");
     elements.imagePreviewFrame.classList.remove("is-cropping");
     elements.cropControls.classList.add("hidden");
     resetCropSelection();

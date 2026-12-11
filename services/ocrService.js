@@ -20,63 +20,81 @@ async function recognizeWithGoogleVision(image, onProgress) {
   return (payload.text || "").trim();
 }
 
-/** Runs local Hebrew OCR and reports progress. */
-async function recognizeWithTesseract(image, onProgress) {
+/** Starts a local Hebrew OCR worker that reports progress. */
+async function createTesseractWorker(onProgress) {
   if (!window.Tesseract) {
     throw new Error("Tesseract.js is not available.");
   }
-
-  onProgress("Preparing image for local OCR", 0);
-
-  const processedImage = await preprocessImageForOcr(image);
 
   const worker = await window.Tesseract.createWorker("heb", 1, {
     logger(message) {
       onProgress(message.status, message.progress);
     },
   });
+  await worker.setParameters({
+    tessedit_pageseg_mode: "6",
+    preserve_interword_spaces: "1",
+  });
+  return worker;
+}
 
-  try {
-    await worker.setParameters({
-      tessedit_pageseg_mode: "6",
-      preserve_interword_spaces: "1",
-    });
+/** Recognizes one image with an existing local worker. */
+async function recognizeWithTesseract(worker, image, onProgress) {
+  onProgress("Preparing image for local OCR", 0);
+  const result = await worker.recognize(await preprocessImageForOcr(image));
+  return result.data.text.trim();
+}
 
-    const result = await worker.recognize(processedImage);
-    return result.data.text.trim();
-  } finally {
-    await worker.terminate();
+/** Reads one image: Google Vision if selected, falling back to local Tesseract.js. */
+async function recognizeOne(image, provider, onProgress, getWorker) {
+  if (provider === "google-vision") {
+    try {
+      const text = await recognizeWithGoogleVision(image, onProgress);
+      if (text) {
+        onProgress("Google Vision OCR complete", 1);
+        return { text, provider: "google-vision" };
+      }
+      throw new Error("Google Vision returned no text.");
+    } catch (error) {
+      console.warn("Google Vision OCR failed, using Tesseract.js:", error);
+      onProgress("Google Vision unavailable. Using local OCR", 0);
+    }
   }
+  return { text: await recognizeWithTesseract(await getWorker(), image, onProgress), provider: "tesseract" };
 }
 
 /**
- * Runs the selected OCR engine. Google Vision falls back to local Tesseract.js
- * if the cloud request is unavailable.
+ * Recognizes images one after another and returns one result per image:
+ * { text, provider } or { text: "", failed: true }. One failed image does not stop the others.
+ * The local worker is started once and shared by all images. Stops early when `isCancelled()` is true.
  */
-/** Routes OCR to the selected provider and returns normalized results. */
-export async function recognizeHebrewText(
-  image,
+export async function recognizeHebrewBatch(
+  images,
   provider = "tesseract",
-  onProgress = () => {},
+  { onProgress = () => {}, onImageStart = () => {}, onImageDone = () => {}, isCancelled = () => false } = {},
 ) {
-  if (provider !== "google-vision") {
-    const text = await recognizeWithTesseract(image, onProgress);
-    return { text, provider: "tesseract" };
-  }
-
+  let worker = null;
+  const getWorker = async () => {
+    worker ??= await createTesseractWorker(onProgress);
+    return worker;
+  };
+  const results = [];
   try {
-    const text = await recognizeWithGoogleVision(image, onProgress);
-
-    if (text) {
-      onProgress("Google Vision OCR complete", 1);
-      return { text, provider: "google-vision" };
+    for (const [index, image] of images.entries()) {
+      if (isCancelled()) break;
+      onImageStart(index);
+      let result;
+      try {
+        result = await recognizeOne(image, provider, onProgress, getWorker);
+      } catch (error) {
+        console.error(`OCR failed for image ${index + 1}:`, error);
+        result = { text: "", failed: true };
+      }
+      results.push(result);
+      onImageDone(index, result);
     }
-
-    throw new Error("Google Vision returned no text.");
-  } catch (error) {
-    console.warn("Google Vision OCR failed, using Tesseract.js:", error);
-    onProgress("Google Vision unavailable. Using local OCR", 0);
-    const text = await recognizeWithTesseract(image, onProgress);
-    return { text, provider: "tesseract" };
+  } finally {
+    await worker?.terminate();
   }
+  return results;
 }

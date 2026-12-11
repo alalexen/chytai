@@ -217,6 +217,9 @@ class StudySession(Base):
     )
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     active_seconds: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    words_read: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    chars_read: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    chars_scanned: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
 
     text: Mapped[ReadingText | None] = relationship(back_populates="sessions")
 
@@ -224,4 +227,44 @@ class StudySession(Base):
         Index("ix_study_sessions_text_id", "text_id"),
         Index("ix_study_sessions_started_at", "started_at"),
         Index("ix_study_sessions_mode", "mode"),
+    )
+
+
+class Note(Base):
+    """A passage the user selected while reading, saved with a name of their own."""
+
+    __tablename__ = "notes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(240), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    source_title: Mapped[str | None] = mapped_column(String(240))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+
+    __table_args__ = (Index("ix_notes_created_at", "created_at"),)
+
+
+class ReadPage(Base):
+    """A reading page (about 250 words) of a text, recorded the first time it was read."""
+
+    __tablename__ = "read_pages"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    text_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    page_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    words: Mapped[int] = mapped_column(Integer, nullable=False)
+    chars: Mapped[int] = mapped_column(Integer, nullable=False)
+    first_read_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+
+    __table_args__ = (
+        UniqueConstraint("text_sha256", "page_index", name="uq_read_pages_text_page"),
+        Index("ix_read_pages_first_read_at", "first_read_at"),
     )

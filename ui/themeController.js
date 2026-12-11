@@ -2,7 +2,7 @@ import { saveSettings } from "../services/settingsService.js";
 
 /** Applies and persists the two supported appearance modes without changing any reading data. */
 export function createThemeController({ elements, state }) {
-  /** Reflects theme preference in CSS, the toggle, and appearance controls. */
+  /** Reflects the theme preference in CSS and the toggle. */
   function apply(theme) {
     const normalized = theme === "dark" ? "dark" : "light";
     document.documentElement.dataset.theme = normalized;
@@ -14,9 +14,6 @@ export function createThemeController({ elements, state }) {
     elements.themeToggle.title = normalized === "dark" ? "Light mode" : "Dark mode";
     elements.themeToggle.querySelector(".theme-toggle-icon").textContent =
       normalized === "dark" ? "☾" : "☀";
-    elements.appearanceInputs.forEach((input) => {
-      input.checked = input.value === normalized;
-    });
   }
 
   /** Updates stored preference only after a real user interaction. */
@@ -33,5 +30,4 @@ export function createThemeController({ elements, state }) {
 
   elements.themeToggle.addEventListener("click", toggle);
   apply(state.settings.theme);
-  return { apply };
 }

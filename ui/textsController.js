@@ -1,12 +1,14 @@
-import { button, node } from "./dom.js";
+import { button, node, renameableTitle } from "./dom.js";
 import { LANGUAGE_NAMES, enabledLanguages, pickTranslations } from "../utils/languages.js";
 import {
   deleteSavedText,
   listSavedTexts,
   loadSessionTexts,
+  renameSavedText,
   saveText,
   storeSessionTexts,
 } from "../services/textsService.js";
+import { defaultTitle, formatDateTime } from "../utils/savedWords.js";
 
 /**
  * Keeps texts read in this session (with their sentence translations) and lets
@@ -18,6 +20,7 @@ export function createTextsController({ elements, state, openText }) {
   let current = null; // session entry shown in the reader
 
   const savedByText = (text) => savedTexts.find((item) => item.text === text);
+  const titleOf = (item) => item.title || defaultTitle(item.text);
 
   /** Records the text now shown in the reader as the newest session text. */
   function textShown(text) {
@@ -27,6 +30,8 @@ export function createTextsController({ elements, state, openText }) {
     current = {
       text,
       translations: { ...savedByText(text)?.translations, ...existing?.translations },
+      title: existing?.title ?? savedByText(text)?.title,
+      addedAt: existing?.addedAt ?? new Date().toISOString(),
     };
     sessionTexts = [current, ...sessionTexts.filter((item) => item !== existing)];
     storeSessionTexts(sessionTexts);
@@ -57,6 +62,26 @@ export function createTextsController({ elements, state, openText }) {
     } catch (error) {
       console.error("Could not save text:", error);
       elements.savedTextsStatus.textContent = "Could not save this text. Check the database and try again.";
+    }
+    render();
+  }
+
+  /** Renames a text wherever it is kept: in this session and, if stored, in the database. */
+  async function rename(item, title) {
+    const session = sessionTexts.find((entry) => entry.text === item.text);
+    if (session) {
+      session.title = title;
+      storeSessionTexts(sessionTexts);
+    }
+    const saved = savedByText(item.text);
+    if (saved) {
+      try {
+        const updated = await renameSavedText(saved.id, title);
+        savedTexts = savedTexts.map((entry) => (entry.id === updated.id ? updated : entry));
+      } catch (error) {
+        console.error("Could not rename text:", error);
+        elements.savedTextsStatus.textContent = "Could not rename this text. Try again.";
+      }
     }
     render();
   }
@@ -99,7 +124,11 @@ export function createTextsController({ elements, state, openText }) {
     preview.lang = "he";
     preview.dir = "rtl";
     const count = Object.keys(item.translations).length;
-    const meta = node("p", "text-meta", `${count} translated ${count === 1 ? "sentence" : "sentences"}`);
+    const added = item.savedAt || item.addedAt;
+    const meta = node("p", "text-meta", [
+      added && `Added ${formatDateTime(added)}`,
+      `${count} translated ${count === 1 ? "sentence" : "sentences"}`,
+    ].filter(Boolean).join(" · "));
     const translations = translationsList(item.translations);
 
     const actions = node("div", "text-actions");
@@ -113,7 +142,7 @@ export function createTextsController({ elements, state, openText }) {
     actions.append(trailingAction(item));
 
     const row = node("article", "text-row");
-    row.append(preview, meta, actions, translations);
+    row.append(renameableTitle(titleOf(item), (title) => rename(item, title)), preview, meta, actions, translations);
     return row;
   }
 
@@ -146,5 +175,5 @@ export function createTextsController({ elements, state, openText }) {
     render();
   }
 
-  return { load, render, sentenceTranslated, sentenceTranslations, textShown };
+  return { currentTitle: () => (current ? titleOf(current) : null), load, render, sentenceTranslated, sentenceTranslations, textShown };
 }

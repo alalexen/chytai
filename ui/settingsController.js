@@ -1,7 +1,7 @@
 import { saveSettings } from "../services/settingsService.js";
 
 /** Keeps the existing settings dialog in sync with saved application preferences. */
-export function createSettingsController({ elements, state, onThemeChanged = () => {}, onSaved = () => {} }) {
+export function createSettingsController({ elements, state, onSaved = () => {} }) {
   /** Shows only the translation languages selected in settings. */
   function applyTranslationLanguageVisibility() {
     const selected = new Set(state.settings.translationLanguages);
@@ -28,7 +28,7 @@ export function createSettingsController({ elements, state, onThemeChanged = () 
   /** Reads the editable settings fields without mutating persisted preferences. */
   function getDraftSettings() {
     return {
-      theme: elements.appearanceInputs.find((input) => input.checked)?.value || state.settings.theme,
+      theme: state.settings.theme, // changed with the toggle in the top bar, not here
       translationProvider: elements.settingsTranslationProvider.value,
       ocrEngine: elements.settingsOcrEngine.value,
       translationLanguages: elements.translationLanguageInputs
@@ -54,9 +54,6 @@ export function createSettingsController({ elements, state, onThemeChanged = () 
       state.settings.translationProvider;
     elements.settingsOcrEngine.value = state.settings.ocrEngine;
     cloneVoiceOptionsIntoSettings();
-    elements.appearanceInputs.forEach((input) => {
-      input.checked = input.value === state.settings.theme;
-    });
 
     elements.translationLanguageInputs.forEach((input) => {
       input.checked = state.settings.translationLanguages.includes(input.value);
@@ -90,7 +87,6 @@ export function createSettingsController({ elements, state, onThemeChanged = () 
 
     state.settings = draft;
     saveSettings(state.settings);
-    onThemeChanged(draft.theme);
 
     elements.voiceSelect.value = draft.voiceURI;
 

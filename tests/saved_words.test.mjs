@@ -36,3 +36,20 @@ test("calendar day titles are readable", () => {
   assert.equal(dateTitle("2026-10-10"), "October 10, 2026");
   assert.equal(dateTitle("undated"), "Undated");
 });
+
+test("titles and dates for texts and notes", async () => {
+  const { defaultTitle, formatDateTime } = await import("../utils/savedWords.js");
+  assert.equal(defaultTitle("  שלום\n\n  עולם  "), "שלום עולם");
+  assert.equal(defaultTitle("מילה ".repeat(100)).length, 80);
+  assert.equal(formatDateTime("not a date"), "");
+  assert.match(formatDateTime(new Date(2026, 11, 11, 18, 20).toISOString()), /^Dec 11, 2026, 6:20\s?PM$/);
+});
+
+test("a reviewed card replaces only its own entry", async () => {
+  const { mergeReviewedCard } = await import("../utils/savedWords.js");
+  const cards = [{ id: 1, word: "ספר", state: "new" }, { id: 2, word: "בית", state: "new" }];
+  const merged = mergeReviewedCard(cards, { id: 2, state: "review", nextReviewAt: "2026-12-12T00:00:00Z" });
+  assert.deepEqual(merged[0], cards[0]);
+  assert.deepEqual(merged[1], { id: 2, word: "בית", state: "review", nextReviewAt: "2026-12-12T00:00:00Z" });
+  assert.equal(cards[1].state, "new", "the original list is not changed");
+});

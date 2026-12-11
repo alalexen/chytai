@@ -9,9 +9,14 @@ export function listSavedTexts() {
   return request("/api/texts");
 }
 
-/** Stores a text with its sentence translations; returns the stored text. */
-export function saveText({ text, translations }) {
-  return request("/api/texts", { method: "POST", body: JSON.stringify({ text, translations }) });
+/** Stores a text with its sentence translations (and its own name, if it has one); returns the stored text. */
+export function saveText({ text, translations, title }) {
+  return request("/api/texts", { method: "POST", body: JSON.stringify({ text, translations, title }) });
+}
+
+/** Gives a stored text a new name; returns the stored text. */
+export function renameSavedText(id, title) {
+  return request(`/api/texts/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ title }) });
 }
 
 /** Deletes a stored text. */

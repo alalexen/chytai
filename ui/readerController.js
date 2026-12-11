@@ -1,6 +1,8 @@
 import { analyzeHebrewMorphology } from "../services/hebrewMorphologyService.js";
 import { translateIntoLanguages } from "../services/translationService.js";
 import { pickTranslations } from "../utils/languages.js";
+import { pageOfSentence, paginateSentences } from "../utils/pagination.js";
+import { countChars, countWords } from "../utils/stats.js";
 import {
   containsHebrew,
   normalizeHebrewWord,
@@ -13,8 +15,12 @@ export function createReaderController({
   translationElements,
   state,
   texts, // remembers texts read in this session and their sentence translations
+  onPageShown, // { text, index, words, chars } for a reading page shown for the first time
 }) {
   let sentences = [];
+  let pageStarts = [0]; // index of the first sentence of every reading page
+  let currentPage = 0;
+  let shownPages = new Set(); // pages of the current text already counted as read
   let renderedText = "";
   let latestSentenceRequest = 0;
   let pendingTranslations = 0;
@@ -325,17 +331,53 @@ export function createReaderController({
   /** Highlights the sentence where reading will resume (null clears it). */
   function markReadingPosition(index, offset = 0, { scroll = false } = {}) {
     state.speechMark = index === null ? null : { index, offset };
+    if (index !== null && pageOfSentence(pageStarts, index) !== currentPage) {
+      renderPage(pageOfSentence(pageStarts, index)); // the read-along turns the page
+    }
+    showReadingPosition(scroll);
+  }
+
+  /** Highlights the marked sentence when it is on the page being shown. */
+  function showReadingPosition(scroll = false) {
     elements.reader.querySelector(".is-reading-position")?.classList.remove("is-reading-position");
-    if (index === null) return;
-    const sentence = elements.reader.querySelector(`[data-sentence="${index}"]`);
+    if (!state.speechMark) return;
+    const sentence = elements.reader.querySelector(`[data-sentence="${state.speechMark.index}"]`);
     sentence?.classList.add("is-reading-position");
     if (scroll) sentence?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+
+  /** Shows one reading page and updates the page controls. */
+  function renderPage(page) {
+    currentPage = page;
+    const end = pageStarts[page + 1] ?? sentences.length;
+    elements.reader.replaceChildren();
+    for (let index = pageStarts[page]; index < end; index += 1) appendSentence(sentences[index], index);
+    elements.readerPager.classList.toggle("hidden", pageStarts.length < 2);
+    elements.readerPageLabel.textContent = `Page ${page + 1} of ${pageStarts.length}`;
+    elements.readerPagePrevious.disabled = page === 0;
+    elements.readerPageNext.disabled = page === pageStarts.length - 1;
+    if (!shownPages.has(page)) {
+      shownPages.add(page);
+      const pageText = sentences.slice(pageStarts[page], end).join(" ");
+      onPageShown({ text: renderedText, index: page, words: countWords(pageText), chars: countChars(pageText) });
+    }
+  }
+
+  /** Turns to another page by hand: the word panel closes, the page starts at its top. */
+  function turnPage(step) {
+    const page = currentPage + step;
+    if (page < 0 || page >= pageStarts.length) return;
+    closeWordPanel();
+    renderPage(page);
+    showReadingPosition();
+    elements.reader.scrollIntoView({ block: "start", behavior: "smooth" });
   }
 
   /** Builds an interactive reader from the current editable text. */
   function renderClickableText() {
     const text = elements.editableText.value.trim();
     elements.reader.replaceChildren();
+    elements.readerPager.classList.add("hidden");
 
     if (!text) {
       closeWordPanel();
@@ -344,14 +386,14 @@ export function createReaderController({
     }
 
     sentences = splitIntoSentences(text);
-    sentences.forEach(appendSentence);
-    // Keep the reading position when the same text is shown again, e.g. after closing the reader.
-    if (text === renderedText && state.speechMark) {
-      markReadingPosition(state.speechMark.index, state.speechMark.offset);
-    } else {
-      markReadingPosition(null);
-    }
-    renderedText = text;
+    pageStarts = paginateSentences(sentences);
+    if (text !== renderedText) shownPages = new Set();
+    // The same text shown again (e.g. after closing the reader) keeps its page and reading position.
+    const sameText = text === renderedText;
+    if (!sameText) state.speechMark = null;
+    renderedText = text; // the pages being shown belong to this text
+    renderPage(state.speechMark ? pageOfSentence(pageStarts, state.speechMark.index) : sameText ? currentPage : 0);
+    showReadingPosition();
     updateTextWorkspaceControls();
     texts.textShown(text);
   }
@@ -380,6 +422,7 @@ export function createReaderController({
     setReaderMode,
     toggleTextWorkspaceSize,
     translate,
+    turnPage,
     updateRememberButton,
     updateTextWorkspaceControls,
   };

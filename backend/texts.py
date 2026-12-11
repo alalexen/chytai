@@ -5,6 +5,7 @@ from sqlalchemy import select
 from .database import delete_by_id, retry_on_conflict, session_scope
 from .models import TRANSLATION_LANGUAGES, ReadingText
 from .repositories.learning_repository import create_text, get_text_by_original
+from .titles import auto_title, clean_title
 
 MAX_TEXT_CHARS = 100_000
 MAX_TRANSLATED_SENTENCES = 2000
@@ -30,13 +31,16 @@ def validate_text(payload):
             if code in TRANSLATION_LANGUAGES and isinstance(value, str) and len(value) <= 10_000
         }
     text = text.strip()
-    return {"text": text, "title": " ".join(text.split())[:80], "translations": cleaned}
+    title = clean_title(payload["title"]) if payload.get("title") else auto_title(text)
+    return {"text": text, "title": title, "translations": cleaned}
 
 
 def serialize(item):
     """Convert a stored text into the public response shape."""
     return {
         "id": item.id,
+        "title": item.title,
+        "savedAt": item.created_at.isoformat() if item.created_at else None,
         "text": item.edited_text or item.original_text,
         "translations": (item.extra or {}).get("translations", {}),
     }
@@ -60,6 +64,8 @@ def save_text(payload):
             item = get_text_by_original(session, data["text"]) or create_text(
                 session, title=data["title"], kind="pasted", original_text=data["text"]
             )
+            if payload.get("title"):  # a name given by the user wins over the automatic one
+                item.title = data["title"]
             # Reassign (not mutate) so SQLAlchemy notices the JSON change.
             merged = {**(item.extra or {}).get("translations", {}), **data["translations"]}
             item.extra = {**(item.extra or {}), "translations": merged}
@@ -68,6 +74,17 @@ def save_text(payload):
 
     # Two simultaneous saves of the same text: the loser retries and finds the winner's row.
     return retry_on_conflict(save)
+
+
+def rename_text(text_id, payload):
+    """Give a saved text a new name; None when it does not exist."""
+    title = clean_title(payload.get("title"))
+    with session_scope() as session:
+        item = session.get(ReadingText, text_id)
+        if item is None:
+            return None
+        item.title = title
+        return serialize(item)
 
 
 def delete_text(text_id):

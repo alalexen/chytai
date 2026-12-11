@@ -2,10 +2,15 @@ import { node } from "./dom.js";
 import { LANGUAGE_NAMES, enabledLanguages as languagesIn } from "../utils/languages.js";
 import { removeFlashcard } from "../services/flashcardsService.js";
 import { gradeWord } from "../services/studyService.js";
-import { dateTitle, groupBySavedDay, localDayKey, sortSavedCards } from "../utils/savedWords.js";
+import { dateTitle, groupBySavedDay, localDayKey, mergeReviewedCard, sortSavedCards } from "../utils/savedWords.js";
+import { pagesFromWords } from "../utils/stats.js";
 
 const RATINGS = new Set(["again", "hard", "good", "easy"]);
 
+/** "1 page" or "0.4 pages". */
+function pageCount(pages) {
+  return `${pages} ${pages === 1 ? "page" : "pages"}`;
+}
 
 /** Formats a count using the correct English plural. */
 function wordCount(count) {
@@ -287,6 +292,7 @@ export function createVocabularyController({ elements, state, speak, navigate })
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     const cellCount = Math.ceil((offset + daysInMonth) / 7) * 7;
     let monthlyCount = 0;
+    let monthlyReadWords = 0;
     let activeDays = 0;
     let peak = 0;
 
@@ -298,9 +304,11 @@ export function createVocabularyController({ elements, state, speak, navigate })
       const day = new Date(year, month, 1 + i - offset);
       const key = localDayKey(day);
       const count = counts.get(key) || 0;
+      const readWords = state.readWordsByDay[key] || 0;
       const inMonth = day.getMonth() === month;
       if (inMonth) {
         monthlyCount += count;
+        monthlyReadWords += readWords;
         if (count) activeDays += 1;
         peak = Math.max(peak, count);
       }
@@ -310,14 +318,24 @@ export function createVocabularyController({ elements, state, speak, navigate })
       if (key === localDayKey(new Date())) button.classList.add("is-today");
       if (count) button.classList.add("has-words");
       if (count >= 5) button.classList.add("is-busy");
-      button.setAttribute("aria-label", `${dateTitle(key)}: ${wordCount(count)} added. Open day.`);
+      const pages = pagesFromWords(readWords);
+      button.setAttribute(
+        "aria-label",
+        `${dateTitle(key)}: ${wordCount(count)} added${readWords ? `, ${pageCount(pages)} newly read` : ""}. Open day.`,
+      );
       const number = node("span", "calendar-day-number", String(day.getDate()));
       const badge = node("span", "calendar-day-count", wordCount(count));
       button.append(number, badge);
+      if (readWords) {
+        const read = node("span", "calendar-day-pages", pageCount(pages));
+        read.title = `${pageCount(pages)} newly read`;
+        button.append(read);
+      }
       button.addEventListener("click", () => openDay(key));
       elements.calendarGrid.append(button);
     }
     elements.calendarMonthlyWords.textContent = String(monthlyCount);
+    elements.calendarMonthlyPages.textContent = String(pagesFromWords(monthlyReadWords));
     elements.calendarActiveDays.textContent = String(activeDays);
     elements.calendarPeak.textContent = wordCount(peak);
   }
@@ -381,7 +399,7 @@ export function createVocabularyController({ elements, state, speak, navigate })
     try {
       const updated = await gradeWord(card.id, rating);
       session.rated.add(card.id);
-      state.flashcards = state.flashcards.map((item) => item.id === card.id ? { ...item, ...updated } : item);
+      state.flashcards = mergeReviewedCard(state.flashcards, updated);
       session.index += 1;
       showStudy();
       renderSavedWords();

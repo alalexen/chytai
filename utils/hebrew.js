@@ -14,6 +14,11 @@ export function normalizeHebrewWord(token) {
   return token.replace(/^[^\u0590-\u05FF]+|[^\u0590-\u05FF]+$/gu, "");
 }
 
+/** Joins all runs of whitespace (including line breaks) into single spaces. */
+export function collapseWhitespace(text) {
+  return text.split(/\s+/u).filter(Boolean).join(" ");
+}
+
 /**
  * Removes Hebrew vowel and cantillation marks for dictionary lookups.
  */

@@ -17,6 +17,8 @@ class DatabaseSchemaTests(unittest.TestCase):
                 "cards",
                 "review_events",
                 "study_sessions",
+                "notes",
+                "read_pages",
             },
         )
 

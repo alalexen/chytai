@@ -54,9 +54,9 @@ html[data-theme="dark"] {
 .workspace-layout, .card, button, .context-button, input, select, textarea,
 .upload-zone, .read-inputs label.upload-zone, .reader-card .editable-text, .reader-card .reader,
 .translation-item, .vocab-date-group, .vocab-search-label, .calendar-day, .day-words-list,
-.settings-modal, .word-structure-part, .crop-controls, .image-preview, .appearance-options label,
+.settings-modal, .word-structure-part, .crop-controls, .image-preview,
 .workspace-sidebar .sidebar-link, .speech-controls select, .settings-modal select { border-radius: 0; }
-.theme-toggle { border-radius: 50%; }
+.theme-toggle, .topbar-button { border-radius: 50%; }
 
 /* Shell: the sidebar is separated by a hard black rule. */
 .workspace-layout { border: 0; }

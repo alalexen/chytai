@@ -6,7 +6,13 @@ import threading
 import unittest
 from http.server import ThreadingHTTPServer
 
-from backend.http_handler import HebrewReaderHandler, hostname_of, is_public_path, is_record_id
+from backend.http_handler import (
+    HebrewReaderHandler,
+    find_item_route,
+    hostname_of,
+    is_public_path,
+    is_record_id,
+)
 
 
 class PublicPathTests(unittest.TestCase):
@@ -44,6 +50,21 @@ class RecordIdTests(unittest.TestCase):
         self.assertTrue(is_record_id("42"))
         for value in ["", "-1", "4.2", "abc", "٤٢", "9" * 19]:
             self.assertFalse(is_record_id(value), value)
+
+
+class ItemRouteTests(unittest.TestCase):
+    def test_matches_records_by_prefix(self):
+        label, identifier, delete, rename = find_item_route("/api/notes/7")
+        self.assertEqual((label, identifier), ("Notes", "7"))
+        self.assertTrue(callable(delete) and callable(rename))
+
+    def test_flashcards_can_be_deleted_but_not_renamed(self):
+        *_, rename = find_item_route("/api/flashcards/3")
+        self.assertIsNone(rename)
+
+    def test_other_paths_do_not_match(self):
+        self.assertIsNone(find_item_route("/api/stats"))
+        self.assertIsNone(find_item_route("/api/notes"))
 
 
 class ServerTests(unittest.TestCase):
@@ -106,6 +127,33 @@ class ServerTests(unittest.TestCase):
             "POST", "/api/translate", body="[1, 2]",
             headers={"Content-Type": "application/json"},
         )
+        self.assertEqual(status, 400)
+
+    def post_json(self, path, payload, method="POST"):
+        return self.request(
+            method, path, body=json.dumps(payload), headers={"Content-Type": "application/json"}
+        )
+
+    def test_progress_endpoints_reject_bad_input_before_touching_the_database(self):
+        self.assertEqual(self.post_json("/api/activity", {"mode": "nap", "seconds": 5})[0], 400)
+        self.assertEqual(self.post_json("/api/activity", {"mode": "read"})[0], 400)
+        self.assertEqual(self.post_json("/api/read-pages", {"pages": [{"hash": "x"}]})[0], 400)
+        self.assertEqual(self.post_json("/api/read-pages", {"pages": []})[0], 400)
+        self.assertEqual(self.request("GET", "/api/stats?days=abc")[0], 400)
+        self.assertEqual(self.request("GET", "/api/stats?days=-5")[0], 400)
+
+    def test_note_requests_are_validated(self):
+        self.assertEqual(self.post_json("/api/notes", {"text": "   "})[0], 400)
+        self.assertEqual(self.post_json("/api/notes/abc", {"title": "x"}, method="PATCH")[0], 400)
+        self.assertEqual(self.post_json("/api/notes/1", {"title": "  "}, method="PATCH")[0], 400)
+        self.assertEqual(self.request("DELETE", "/api/notes/abc")[0], 400)
+
+    def test_only_texts_and_notes_can_be_renamed(self):
+        self.assertEqual(self.post_json("/api/flashcards/1", {"title": "x"}, method="PATCH")[0], 404)
+        self.assertEqual(self.post_json("/api/stats", {"title": "x"}, method="PATCH")[0], 404)
+
+    def test_patch_requires_a_json_content_type(self):
+        status, _ = self.request("PATCH", "/api/notes/1", body='{"title": "x"}', headers={"Content-Type": "text/plain"})
         self.assertEqual(status, 400)
 
 
