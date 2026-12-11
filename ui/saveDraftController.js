@@ -1,9 +1,8 @@
 import { translateIntoLanguages } from "../services/translationService.js";
 import { LANGUAGE_NAMES, enabledLanguages } from "../utils/languages.js";
 import { normalizeHebrewWord } from "../utils/hebrew.js";
-import { node } from "./dom.js";
+import { node, translationInput } from "./dom.js";
 
-const MAX_TRANSLATION_LENGTH = 200;
 const MAX_PREVIEW_LENGTH = 40; // longest selection quoted on the "Use ..." button
 
 /**
@@ -31,11 +30,8 @@ export function createSaveDraftController({ elements, translationElements, state
   function buildFields() {
     inputs.clear();
     const rows = enabledLanguages(state.settings).map((code) => {
-      const input = node("input", "save-draft-input");
-      input.type = "text";
-      input.maxLength = MAX_TRANSLATION_LENGTH;
-      input.lang = code;
-      input.setAttribute("aria-label", `${LANGUAGE_NAMES[code]} translation to save`);
+      const input = translationInput(code);
+      input.className = "save-draft-input";
       input.addEventListener("input", () => {
         edited = true;
         draft().saveTranslations = { ...draft().saveTranslations, [code]: input.value.trim() };

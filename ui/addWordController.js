@@ -1,9 +1,7 @@
 import { saveFlashcard } from "../services/flashcardsService.js";
 import { containsHebrew, normalizeHebrewWord } from "../utils/hebrew.js";
 import { LANGUAGE_NAMES, enabledLanguages } from "../utils/languages.js";
-import { node } from "./dom.js";
-
-const MAX_TRANSLATION_LENGTH = 200;
+import { node, translationInput } from "./dom.js";
 
 /**
  * The "Add a word" form of the Vocabulary page: a Hebrew word and its own translations,
@@ -16,10 +14,7 @@ export function createAddWordController({ elements, state, onCardsChanged }) {
   function buildFields() {
     inputs.clear();
     elements.addWordFields.replaceChildren(...enabledLanguages(state.settings).map((code) => {
-      const input = node("input");
-      input.type = "text";
-      input.lang = code;
-      input.maxLength = MAX_TRANSLATION_LENGTH;
+      const input = translationInput(code);
       inputs.set(code, input);
       const label = node("label", "", `${LANGUAGE_NAMES[code]} `);
       label.append(input);

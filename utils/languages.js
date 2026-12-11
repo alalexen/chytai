@@ -1,5 +1,8 @@
 export const LANGUAGE_NAMES = { en: "English", ru: "Russian", uk: "Ukrainian" };
 
+/** Longest translation a user may type for one word. */
+export const MAX_TRANSLATION_LENGTH = 200;
+
 /** Languages enabled in Settings, in the user's order. */
 export function enabledLanguages(settings) {
   return settings.translationLanguages.filter((code) => LANGUAGE_NAMES[code]);
