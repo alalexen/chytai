@@ -4,21 +4,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
-  # The HebPipe model stack is pinned on purpose (it must match the downloaded models).
+  # Python packages are pinned on purpose: the HebPipe model stack must match the downloaded
+  # models, and its transitive packages cannot be listed one by one. A limit of 0 turns off
+  # version-update pull requests; GitHub still raises security alerts for vulnerable pins.
   - package-ecosystem: pip
     directory: /
     schedule:
       interval: monthly
-    ignore:
-      - dependency-name: torch
-      - dependency-name: transformers
-      - dependency-name: numpy
-      - dependency-name: scipy
-      - dependency-name: scikit-learn
-      - dependency-name: pandas
-      - dependency-name: xgboost
-      - dependency-name: joblib
-      - dependency-name: gensim
-      - dependency-name: urllib3
-      - dependency-name: rftokenizer
-      - dependency-name: depedit
+    open-pull-requests-limit: 0
