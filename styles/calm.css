@@ -507,3 +507,12 @@ body:has(.text-workspace.is-expanded) #wordPanel { position: fixed; z-index: 61;
 .rename-title-input { flex: 1; min-width: 0; padding: 4px 8px; border: 1px solid var(--c-line); border-radius: 6px; background: var(--c-raised); color: var(--c-text); font: 500 16px/1.4 var(--font-ui); }
 .rename-title .text-button { font-size: 12px; color: var(--c-muted); }
 .calendar-day-pages { font-size: 11px; color: var(--c-signal-text); }
+
+/* Save as: the word and translations that Remember stores */
+.save-draft { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--c-line-soft); }
+.save-draft h3 { margin: 0; font: 500 14px/1.3 var(--font-ui); }
+.save-draft-word { width: 100%; margin: 8px 0; font: 400 20px/1.3 var(--font-hebrew); }
+.save-draft-fields { display: flex; flex-direction: column; gap: 6px; }
+.save-draft-row { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 8px; }
+.save-draft-row small { color: var(--c-muted); }
+.save-draft-input { min-width: 0; }

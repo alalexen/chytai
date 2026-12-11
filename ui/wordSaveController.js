@@ -5,7 +5,7 @@ export function createWordSaveController({ elements, state, wordPanel, onChanged
   /** Saves the selected word and notifies vocabulary screens. */
   async function rememberActiveWord() {
     const data = state.activeWordData;
-    if (!data?.word) return;
+    if (!data?.saveWord) return;
     // The database may have been down at page load; try to connect again before giving up.
     if (!state.vocabularyReady && !(await reloadVocabulary())) {
       elements.translationStatus.textContent =
@@ -17,15 +17,14 @@ export function createWordSaveController({ elements, state, wordPanel, onChanged
     elements.rememberWordButton.disabled = true;
     elements.rememberWordButton.textContent = "Saving…";
     try {
-      if (!data.translations) {
-        const translations = await wordPanel.translate(data.word, "word", selectionId);
-        if (!translations) throw new Error("Translations could not be loaded.");
-        data.translations = translations;
+      if (!Object.values(data.saveTranslations).some(Boolean)) {
+        elements.translationStatus.textContent = "Add a translation first, or wait until it loads.";
+        return;
       }
       if (selectionId !== state.wordSelectionId) return;
       state.flashcards = await saveFlashcard({
-        word: data.word,
-        translations: data.translations,
+        word: data.saveWord,
+        translations: data.saveTranslations,
         sentence: data.sentence || "",
       });
       onChanged();

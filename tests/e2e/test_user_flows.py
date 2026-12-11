@@ -119,6 +119,41 @@ class UserFlowTests(unittest.TestCase):
         expect(self.page.locator("#wordTranslationEn")).to_have_text("book")
         expect(self.page.locator("#selectedSentence")).to_have_text(SENTENCE)
 
+    def saved_cards(self):
+        return self.page.request.get(self.base + "/api/flashcards").json()
+
+    def segment_as_prefix_and_base(self):
+        """The morphology service splits "בבית" into the prefix and the base word."""
+        self.context.route("**/api/morphology", lambda route: route.fulfill(
+            json={"word": "בבית", "segments": ["ב", "בית"], "provider": "hebpipe"}))
+
+    def test_a_word_is_saved_in_its_base_form_by_default(self):
+        self.segment_as_prefix_and_base()
+        self.read(SENTENCE)
+        self.page.locator(".word-token").nth(4).click()
+        expect(self.page.locator("#saveWordInput")).to_have_value("בית")
+        self.page.click("#rememberWordButton")
+        expect(self.page.locator("#rememberWordButton")).to_have_text("✓ Saved")
+        self.assertEqual([card["word"] for card in self.saved_cards()], ["בית"])
+
+    def test_the_word_and_translation_can_be_changed_before_saving(self):
+        self.read(SENTENCE)
+        self.page.locator(".word-token").nth(2).click()
+        expect(self.page.locator(".save-draft-input[lang=en]")).to_have_value("book")
+        self.page.fill(".save-draft-input[lang=en]", "volume")
+        self.page.click("#rememberWordButton")
+        expect(self.page.locator("#rememberWordButton")).to_have_text("✓ Saved")
+        self.assertEqual(self.saved_cards()[0]["translations"]["en"], "volume")
+
+    def test_a_translation_can_be_taken_from_the_sentence(self):
+        self.read(SENTENCE)
+        self.page.locator(".word-token").nth(2).click()
+        self.page.click("#translateSentenceButton")
+        expect(self.page.locator("#sentenceTranslationEn")).to_have_text("book")
+        self.page.evaluate("getSelection().selectAllChildren(document.getElementById('sentenceTranslationEn'))")
+        self.page.locator(".save-draft-row").first.get_by_role("button", name="From sentence").click()
+        self.assertEqual(self.page.locator(".save-draft-input").first.input_value(), "book")
+
     def test_a_long_text_is_read_page_by_page(self):
         self.read((SENTENCE + " ") * 90)  # about 540 words
         label = self.page.locator("#readerPageLabel")

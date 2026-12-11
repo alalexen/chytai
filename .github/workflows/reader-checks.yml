@@ -113,7 +113,7 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install pip-audit
       # torch, transformers, scikit-learn, urllib3 and flair are pinned on purpose to match the
-      # downloaded HebPipe models (see SECURITY.md), so their known advisories are reviewed by hand.
+      # downloaded HebPipe models, so their known advisories are reviewed by hand.
       - name: Audit everything else
         run: |
           grep -v -i -E "^(torch|transformers|scikit-learn|urllib3|flair)==" constraints.txt > audited.txt
