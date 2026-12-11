@@ -71,14 +71,10 @@ export function createNotesController({ elements, getSourceTitle, openText }) {
     }
   }
 
-  /** Swaps a note for its updated copy. */
-  function replaceNote(updated) {
-    notes = notes.map((item) => (item.id === updated.id ? updated : item));
-  }
-
   async function rename(note, title) {
     try {
-      replaceNote(await updateNote(note.id, { title }));
+      const updated = await updateNote(note.id, { title });
+      notes = notes.map((item) => (item.id === updated.id ? updated : item));
     } catch (error) {
       console.error("Could not rename note:", error);
       elements.notesStatus.textContent = "Could not rename this note. Try again.";
@@ -107,7 +103,7 @@ export function createNotesController({ elements, getSourceTitle, openText }) {
   }
 
   /** The highlighted part of a passage as character offsets, trimmed of spaces; null if none. */
-  function selectedRange(body, text) {
+  function selectedRange(body) {
     const selection = window.getSelection();
     if (!selection?.rangeCount || selection.isCollapsed) return null;
     const range = selection.getRangeAt(0);
@@ -115,16 +111,16 @@ export function createNotesController({ elements, getSourceTitle, openText }) {
     const before = range.cloneRange();
     before.selectNodeContents(body);
     before.setEnd(range.startContainer, range.startOffset);
-    const rawStart = before.toString().length;
-    const chosen = text.slice(rawStart, rawStart + range.toString().length);
-    const start = rawStart + chosen.length - chosen.trimStart().length;
-    const end = rawStart + chosen.trimEnd().length;
-    return end > start ? { start, end } : null;
+    const start = before.toString().length;
+    const chosen = range.toString();
+    const lead = chosen.length - chosen.trimStart().length;
+    const end = start + chosen.trimEnd().length;
+    return end > start + lead ? { start: start + lead, end } : null;
   }
 
   /** Underlines the highlighted words in a colour, or clears underlines there when `color` is null. */
   async function markSelection(note, body, color) {
-    const range = selectedRange(body, note.text);
+    const range = selectedRange(body);
     if (!range) {
       elements.notesStatus.textContent = "Highlight some words in the note first, then pick a colour.";
       return;
@@ -146,7 +142,6 @@ export function createNotesController({ elements, getSourceTitle, openText }) {
     tools.append(node("small", "", "Underline selection"));
     for (const color of MARK_COLORS) {
       const swatch = button(`mark-swatch mark-${color}`, "", () => markSelection(note, body, color));
-      swatch.setAttribute("aria-label", `Underline in ${color}`);
       swatch.title = `Underline in ${color}`;
       tools.append(swatch);
     }

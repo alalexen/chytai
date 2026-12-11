@@ -25,19 +25,18 @@ def validate_note(payload):
 
 
 def validate_marks(marks, length):
-    """Validate underlined parts of a note body: ranges inside the text, known colours, no overlaps."""
+    """Validate underlines: known colours, ranges inside the text, sorted and not overlapping."""
     if not isinstance(marks, list) or len(marks) > MAX_MARKS:
         raise ValueError(f"Marks must be a list of at most {MAX_MARKS} items.")
-    cleaned, previous_end = [], 0
-    for mark in sorted(marks, key=lambda item: item.get("start", 0) if isinstance(item, dict) else 0):
-        if not isinstance(mark, dict) or mark.get("color") not in MARK_COLORS:
-            raise ValueError("Each mark needs a start, an end and a known colour.")
+    previous_end = 0
+    for mark in marks:
+        mark = mark if isinstance(mark, dict) else {}
         start, end = mark.get("start"), mark.get("end")
-        if type(start) is not int or type(end) is not int or not previous_end <= start < end <= length:
-            raise ValueError("A mark must lie inside the text and not overlap another.")
-        cleaned.append({"start": start, "end": end, "color": mark["color"]})
+        if mark.get("color") not in MARK_COLORS or type(start) is not int or type(end) is not int \
+                or not previous_end <= start < end <= length:
+            raise ValueError("Each mark needs a known colour and a range inside the text, in order, without overlaps.")
         previous_end = end
-    return cleaned
+    return [{key: mark[key] for key in ("start", "end", "color")} for mark in marks]
 
 
 def serialize(note):
