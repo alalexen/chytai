@@ -224,7 +224,7 @@ async function loadVocabulary() {
     return true;
   } catch (error) {
     console.error("Could not load saved words:", error);
-    vocabulary.showError("Saved Words is unavailable. Start PostgreSQL and reload. Existing browser cards are preserved.");
+    vocabulary.showError("Vocabulary is unavailable. Start PostgreSQL and reload. Existing browser cards are preserved.");
     return false;
   }
 }

@@ -35,8 +35,8 @@ export function createWordPanelController({ elements, translationElements, state
     elements.rememberWordButton.title = !word
       ? "Select a Hebrew word first"
       : isSaved
-        ? "Already in Saved Words. Click to update it."
-        : "Save this word to Saved Words";
+        ? "Already in your vocabulary. Click to update it."
+        : "Add this word to your vocabulary";
   }
 
   /** Closes the panel and invalidates pending word requests. */

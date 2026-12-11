@@ -26,11 +26,11 @@ export function createWordCards({ state, speak, selectedIds, onSelect, onCardsCh
     const deleteButton = node("button", "secondary vocab-delete", "Delete word");
     deleteButton.type = "button";
     deleteButton.addEventListener("click", async () => {
-      if (!window.confirm(`Delete "${card.word}" from Saved Words?`)) return;
+      if (!window.confirm(`Delete "${card.word}" from Vocabulary?`)) return;
       deleteButton.disabled = true;
       try {
         onCardsChanged(await removeFlashcard(card.id));
-        showStatus("Word deleted.");
+        showStatus(""); // the list itself shows the result
       } catch (error) {
         console.error("Could not delete word:", error);
         showStatus("Could not delete word. Try again.");

@@ -209,7 +209,6 @@ class UserFlowTests(unittest.TestCase):
         expect(self.page.locator(".vocab-tile")).to_have_count(1)
         self.page.locator(".vocab-tile-face").click()
         self.page.get_by_role("button", name="Delete word").click()
-        expect(self.page.locator("#savedWordsStatus")).to_have_text("Word deleted.")
         self.page.fill("#savedSearch", "")
         expect(self.page.locator(".vocab-tile")).to_have_count(1)
 
@@ -223,8 +222,21 @@ class UserFlowTests(unittest.TestCase):
         self.page.click("#savedSelectAllButton")
         expect(self.page.locator("#savedDeleteSelectedButton")).to_have_text("Delete selected (2)")
         self.page.click("#savedDeleteSelectedButton")
-        expect(self.page.locator("#savedWordsStatus")).to_have_text("Words deleted.")
+        expect(self.page.locator("#savedWordsStatus")).to_have_text("")
         expect(self.page.locator(".vocab-tile")).to_have_count(0)
+
+    def test_a_word_can_be_added_by_hand_with_its_translation(self):
+        self.go("Saved")
+        self.page.locator("#addWordDetails summary").click()
+        self.page.fill("#addWordInput", "חלון")
+        self.page.click("#addWordButton")
+        expect(self.page.locator("#addWordStatus")).to_have_text("Add at least one translation.")
+        self.page.locator("#addWordFields input[lang=en]").fill("window")
+        self.page.click("#addWordButton")
+        expect(self.page.locator("#addWordStatus")).to_have_text("Word added.")
+        expect(self.page.locator(".vocab-tile")).to_have_count(1)
+        expect(self.page.locator(".vocab-tile .vocab-meaning")).to_have_text("window")
+        self.assertEqual(self.saved_cards()[0]["word"], "חלון")
 
     def test_a_day_in_the_calendar_lists_its_words_and_starts_study(self):
         self.post("/api/flashcards", CARD)

@@ -22,8 +22,8 @@ export function createNavigationController({ elements, onLeaveRead, onShow }) {
       else button.removeAttribute("aria-current");
     });
     document.title = (view === "read" ? "Hebrew Reader" : ({
-      saved: "Saved Words", texts: "Saved Texts", calendar: "Word Calendar",
-      day: "Words by Date", study: "Study Saved Words", trainer: "Trainer", progress: "Progress", notes: "Notes",
+      saved: "Vocabulary", texts: "Saved Texts", calendar: "Word Calendar",
+      day: "Words by Date", study: "Study Words", trainer: "Trainer", progress: "Progress", notes: "Notes",
     })[view] + " · Hebrew Reader");
     window.scrollTo({ top: 0, behavior: "auto" });
     onShow(view);

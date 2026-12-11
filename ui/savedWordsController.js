@@ -2,7 +2,7 @@ import { node } from "./dom.js";
 import { removeFlashcards } from "../services/flashcardsService.js";
 import { displayDay, filterSavedCards, groupBySavedDay, wordCount } from "../utils/savedWords.js";
 
-/** The Saved Words page: search, sort, filter, words grouped by day, and starting Study. */
+/** The Vocabulary page: search, sort, filter, words grouped by day, and starting Study. */
 export function createSavedWordsController({ elements, state, selectedIds, createTile, study, onCardsChanged }) {
   let search = "";
   let sort = "newest";
@@ -58,12 +58,13 @@ export function createSavedWordsController({ elements, state, selectedIds, creat
   /** Deletes the selected words after confirmation. */
   async function deleteSelected() {
     const ids = [...selectedIds];
-    if (!ids.length || !window.confirm(`Delete ${wordCount(ids.length)} from Saved Words? This cannot be undone.`)) return;
+    if (!ids.length || !window.confirm(`Delete ${wordCount(ids.length)} from Vocabulary? This cannot be undone.`)) return;
     elements.savedDeleteSelectedButton.disabled = true;
     try {
       const { cards, failed } = await removeFlashcards(ids);
       onCardsChanged(cards);
-      elements.savedWordsStatus.textContent = failed ? `Could not delete ${wordCount(failed)}. Try again.` : "Words deleted.";
+      // On success the list itself shows the result, so no message stays on the page.
+      elements.savedWordsStatus.textContent = failed ? `Could not delete ${wordCount(failed)}. Try again.` : "";
     } catch (error) {
       console.error("Could not delete words:", error);
       elements.savedWordsStatus.textContent = "Could not delete words. Try again.";
@@ -81,7 +82,7 @@ export function createSavedWordsController({ elements, state, selectedIds, creat
     if (!cards.length) {
       elements.savedWordsGroups.append(node("p", "vocab-empty", state.flashcards.length
         ? "No words match your search or filter."
-        : "No saved words yet. Go to Read and choose Remember word."));
+        : "No words yet. Add one above, or choose Remember word while reading."));
       return;
     }
     const groups = groupBySavedDay(cards);

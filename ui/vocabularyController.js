@@ -1,3 +1,4 @@
+import { createAddWordController } from "./addWordController.js";
 import { createCalendarController } from "./calendarController.js";
 import { createSavedWordsController } from "./savedWordsController.js";
 import { createStudyController } from "./studyController.js";
@@ -34,6 +35,7 @@ export function createVocabularyController({ elements, state, speak, navigate })
   const savedWords = createSavedWordsController({
     elements, state, selectedIds, createTile: wordCards.createTile, study, onCardsChanged: updateCards,
   });
+  createAddWordController({ elements, state, onCardsChanged: updateCards });
   const calendar = createCalendarController({
     elements, state, createRow: wordCards.createRow, study, navigate,
   });

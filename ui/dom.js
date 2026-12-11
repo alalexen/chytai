@@ -1,9 +1,21 @@
+import { LANGUAGE_NAMES, MAX_TRANSLATION_LENGTH } from "../utils/languages.js";
+
 /** Creates an element with an optional class and text content. */
 export function node(tag, className = "", value = null) {
   const element = document.createElement(tag);
   if (className) element.className = className;
   if (value !== null) element.textContent = value;
   return element;
+}
+
+/** A text field for the translation of a word into one language. */
+export function translationInput(code) {
+  const input = node("input");
+  input.type = "text";
+  input.lang = code;
+  input.maxLength = MAX_TRANSLATION_LENGTH;
+  input.setAttribute("aria-label", `${LANGUAGE_NAMES[code]} translation`);
+  return input;
 }
 
 /** Creates a plain (non-submit) button with a click handler. */
