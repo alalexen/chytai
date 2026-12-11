@@ -35,7 +35,7 @@ test("old inline flashcard and review blocks are removed", () => {
 test("controller element names are bound", () => {
   const elements = source("ui/elements.js");
   const declared = new Set([...elements.matchAll(/^\s*(\w+): requiredElement/gm)].map((m) => m[1]));
-  for (const file of ["vocabularyController", "trainerController", "progressController", "navigationController", "imageController", "readerController", "notesController", "textsController"]) {
+  for (const file of ["vocabularyController", "trainerController", "progressController", "navigationController", "imageController", "readerController", "notesController", "textsController", "wordPanelController"]) {
     const names = [...source(`ui/${file}.js`).matchAll(/elements\.(\w+)/g)].map((m) => m[1]);
     for (const name of names) assert.ok(declared.has(name), `Unbound UI reference in ${file}: ${name}`);
   }

@@ -15,6 +15,7 @@ import { createThemeController } from "./ui/themeController.js";
 import { createTrainerController } from "./ui/trainerController.js";
 import { initializeSessionTimer } from "./ui/sessionTimer.js";
 import { createVocabularyController } from "./ui/vocabularyController.js";
+import { createWordPanelController } from "./ui/wordPanelController.js";
 import { createWordSaveController } from "./ui/wordSaveController.js";
 
 const state = {
@@ -49,11 +50,18 @@ const texts = createTextsController({ elements, state, openText: openTextInReade
 // Which counted activity a page belongs to; other pages are not timed.
 const ACTIVITY_MODES = { read: "read", study: "study", trainer: "trainer" };
 const activity = createActivityTracker({ getMode: () => ACTIVITY_MODES[navigation.current()] ?? null });
-const reader = createReaderController({
+const wordPanel = createWordPanelController({
   elements,
   translationElements,
   state,
   texts,
+  getRenderedText: () => reader.currentText(), // resolved on use: the reader is created next
+});
+const reader = createReaderController({
+  elements,
+  state,
+  texts,
+  wordPanel,
   onPageShown(page) {
     activity.addRead(page);
     recordReadPage(page).catch((error) => console.error("Could not record read page:", error));
@@ -74,7 +82,7 @@ const settings = createSettingsController({
 
 const navigation = createNavigationController({
   elements,
-  onLeaveRead: reader.closeWordPanel,
+  onLeaveRead: wordPanel.closeWordPanel,
   onShow(view) {
     if (view === "progress") {
       activity.flush().then(progress.load); // so the page includes what was just done
@@ -114,7 +122,7 @@ const trainer = createTrainerController({
 const savedWord = createWordSaveController({
   elements,
   state,
-  reader,
+  wordPanel,
   onChanged: () => vocabulary.updateCards(state.flashcards),
   reloadVocabulary: loadVocabulary, // hoisted function declaration
 });
@@ -174,13 +182,13 @@ elements.speakSentenceButton.addEventListener("click", () => speech.speak(state.
 elements.rememberWordButton.addEventListener("click", savedWord.rememberActiveWord);
 
 elements.translateWordButton.addEventListener("click", () => {
-  reader.translate(elements.selectedWord.textContent, "word", state.wordSelectionId, { refresh: true });
+  wordPanel.translate(elements.selectedWord.textContent, "word", state.wordSelectionId, { refresh: true });
 });
 elements.translateSentenceButton.addEventListener("click", () => {
-  reader.translate(state.activeSentence, "sentence");
+  wordPanel.translate(state.activeSentence, "sentence");
 });
 
-elements.closeWordPanelButton.addEventListener("click", reader.closeWordPanel);
+elements.closeWordPanelButton.addEventListener("click", wordPanel.closeWordPanel);
 elements.clearButton.addEventListener("click", clearApp);
 
 elements.openSettingsButton.addEventListener("click", settings.open);
@@ -198,7 +206,7 @@ document.addEventListener("keydown", (event) => {
   // Settings close first; Esc always leaves full screen in one press, otherwise it closes the word panel.
   if (settings.isOpen()) settings.close();
   else if (state.isTextWorkspaceExpanded) reader.toggleTextWorkspaceSize();
-  else reader.closeWordPanel();
+  else wordPanel.closeWordPanel();
 });
 
 speech.watchVoiceChanges();
@@ -215,7 +223,7 @@ async function loadVocabulary() {
     state.vocabularyReady = true;
     vocabulary.showError("");
     vocabulary.updateCards(cards);
-    reader.updateRememberButton();
+    wordPanel.updateRememberButton();
     return true;
   } catch (error) {
     console.error("Could not load saved words:", error);

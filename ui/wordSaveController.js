@@ -1,7 +1,7 @@
 import { saveFlashcard } from "../services/flashcardsService.js";
 
 /** Keeps the reader's Remember word action independent of the vocabulary pages. */
-export function createWordSaveController({ elements, state, reader, onChanged, reloadVocabulary }) {
+export function createWordSaveController({ elements, state, wordPanel, onChanged, reloadVocabulary }) {
   /** Saves the selected word and notifies vocabulary screens. */
   async function rememberActiveWord() {
     const data = state.activeWordData;
@@ -18,7 +18,7 @@ export function createWordSaveController({ elements, state, reader, onChanged, r
     elements.rememberWordButton.textContent = "Saving…";
     try {
       if (!data.translations) {
-        const translations = await reader.translate(data.word, "word", selectionId);
+        const translations = await wordPanel.translate(data.word, "word", selectionId);
         if (!translations) throw new Error("Translations could not be loaded.");
         data.translations = translations;
       }
@@ -34,7 +34,7 @@ export function createWordSaveController({ elements, state, reader, onChanged, r
       console.error("Could not save word:", error);
       elements.translationStatus.textContent = "Could not save this word. Try again.";
     } finally {
-      reader.updateRememberButton();
+      wordPanel.updateRememberButton();
     }
   }
 

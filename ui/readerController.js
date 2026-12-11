@@ -1,20 +1,13 @@
-import { analyzeHebrewMorphology } from "../services/hebrewMorphologyService.js";
-import { translateIntoLanguages } from "../services/translationService.js";
-import { pickTranslations } from "../utils/languages.js";
 import { pageOfSentence, paginateSentences } from "../utils/pagination.js";
 import { countChars, countWords } from "../utils/stats.js";
-import {
-  containsHebrew,
-  normalizeHebrewWord,
-  splitIntoSentences,
-} from "../utils/hebrew.js";
+import { containsHebrew, splitIntoSentences } from "../utils/hebrew.js";
 
-/** Coordinates editable Hebrew text, clickable words and translation. */
+/** Coordinates editable Hebrew text, reading pages and clickable words. */
 export function createReaderController({
   elements,
-  translationElements,
   state,
-  texts, // remembers texts read in this session and their sentence translations
+  texts, // remembers the texts read in this session
+  wordPanel, // opens the clicked word and closes the panel
   onPageShown, // { text, index, words, chars } for a reading page shown for the first time
 }) {
   let sentences = [];
@@ -22,43 +15,6 @@ export function createReaderController({
   let currentPage = 0;
   let shownPages = new Set(); // pages of the current text already counted as read
   let renderedText = "";
-  let latestSentenceRequest = 0;
-  let pendingTranslations = 0;
-
-  /** Clears translations for a new selection. */
-  function setTranslationPlaceholders(scope) {
-    Object.values(translationElements[scope]).forEach((element) => {
-      element.textContent = "—";
-    });
-  }
-
-  /** Enables saving only for an active word selection. */
-  function updateRememberButton() {
-    const word = state.activeWordData?.word?.trim();
-    const isSaved = Boolean(word) && state.flashcards.some((card) => card.word === word);
-
-    elements.rememberWordButton.disabled = !word;
-    elements.rememberWordButton.classList.toggle("is-saved", isSaved);
-    elements.rememberWordButton.textContent = isSaved ? "✓ Saved" : "Remember word";
-    elements.rememberWordButton.title = !word
-      ? "Select a Hebrew word first"
-      : isSaved
-        ? "Already in Saved Words. Click to update it."
-        : "Save this word to Saved Words";
-  }
-
-  /** Closes the panel and invalidates pending word requests. */
-  function closeWordPanel() {
-    state.wordSelectionId += 1;
-    latestSentenceRequest += 1;
-    state.activeSentence = "";
-    state.activeWordData = null;
-    elements.wordStructureParts.replaceChildren();
-    elements.wordStructureSection.classList.add("hidden");
-    elements.wordPanel.classList.add("hidden");
-    elements.translationStatus.textContent = "";
-    updateRememberButton();
-  }
 
   /** Keeps speech and reader controls synchronized with text content. */
   function updateTextWorkspaceControls() {
@@ -91,7 +47,7 @@ export function createReaderController({
     if (isReaderMode) {
       renderClickableText();
     } else {
-      closeWordPanel();
+      wordPanel.closeWordPanel();
     }
   }
 
@@ -104,186 +60,6 @@ export function createReaderController({
 
   function toggleTextWorkspaceSize() {
     setTextWorkspaceExpanded(!state.isTextWorkspaceExpanded);
-  }
-
-  /** Shows morphology only for the current selected word. */
-  async function renderWordStructure(word, selectionId) {
-    elements.wordStructureParts.replaceChildren();
-    elements.wordStructureSection.classList.add("hidden");
-
-    const analysis = await analyzeHebrewMorphology(word);
-
-    if (selectionId !== state.wordSelectionId || !analysis) {
-      return;
-    }
-
-    /** Displays one segmentation token without interpreting content as HTML. */
-    const appendPart = (tokenText, meaningText, className = "") => {
-      const part = document.createElement("span");
-      part.className = `word-structure-part ${className}`.trim();
-
-      const token = document.createElement("strong");
-      token.className = "word-structure-token";
-      token.dir = "rtl";
-      token.lang = "he";
-      token.textContent = tokenText;
-
-      const meaning = document.createElement("span");
-      meaning.className = "word-structure-meaning";
-      meaning.textContent = meaningText;
-
-      part.append(token, meaning);
-      elements.wordStructureParts.append(part);
-    };
-
-    if (analysis.error) {
-      appendPart("HebPipe", analysis.error, "base-part");
-      elements.wordStructureSection.classList.remove("hidden");
-      return;
-    }
-
-    if (!analysis.segmented) {
-      appendPart(analysis.originalWord, "No segmentation returned", "base-part");
-      elements.wordStructureSection.classList.remove("hidden");
-      return;
-    }
-
-    if (analysis.prefixes.length) {
-      analysis.prefixes.forEach((prefix) => {
-        appendPart(`${prefix.letter}־`, prefix.meaning, "prefix-part");
-      });
-      appendPart(analysis.baseWord, "base word", "base-part");
-    } else {
-      analysis.segments.forEach((segment, index) => {
-        appendPart(
-          segment,
-          index === analysis.segments.length - 1 ? "segment" : "morpheme",
-          index === analysis.segments.length - 1 ? "base-part" : "prefix-part",
-        );
-      });
-    }
-
-    elements.wordStructureSection.classList.remove("hidden");
-  }
-
-  /** Fetches multilingual translations and ignores stale selections. */
-  async function translate(text, scope, selectionId = null, { refresh = false } = {}) {
-    if (!text.trim()) {
-      return null;
-    }
-
-    const isWordTranslation = scope === "word";
-    // A newer sentence request makes older, slower responses stale.
-    const sentenceRequest = isWordTranslation ? 0 : ++latestSentenceRequest;
-    const textAtStart = renderedText;
-    elements.translationStatus.textContent = "";
-    pendingTranslations += 1;
-    elements.translateWordButton.disabled = true;
-    elements.translateSentenceButton.disabled = true;
-
-    try {
-      // Saved words and already translated sentences are answered locally.
-      const stored = refresh
-        ? null
-        : isWordTranslation ? savedWordTranslations(text) : texts.sentenceTranslations(text);
-      const translations = stored || await translateIntoLanguages(
-        text,
-        state.settings.translationLanguages,
-        state.settings.translationProvider,
-        { refresh },
-      );
-
-      if (
-        isWordTranslation &&
-        selectionId !== null &&
-        selectionId !== state.wordSelectionId
-      ) {
-        return null;
-      }
-      // Stale: a newer sentence was requested, the selection changed, or another text was opened.
-      if (!isWordTranslation && (sentenceRequest !== latestSentenceRequest || textAtStart !== renderedText)) {
-        return null;
-      }
-
-      Object.entries(translations).forEach(([languageCode, translatedText]) => {
-        translationElements[scope][languageCode].textContent = translatedText;
-      });
-
-      if (Object.keys(translations).length < state.settings.translationLanguages.length) {
-        elements.translationStatus.textContent = "Some translations failed. Use Retry translation.";
-      }
-
-      if (scope === "sentence" && !stored) texts.sentenceTranslated(text, translations);
-
-      if (isWordTranslation && state.activeWordData?.word === text.trim()) {
-        state.activeWordData.translations = translations;
-        updateRememberButton();
-      }
-
-      return translations;
-    } catch (error) {
-      console.error("Translation failed:", error);
-
-      if (
-        isWordTranslation &&
-        selectionId !== null &&
-        selectionId !== state.wordSelectionId
-      ) {
-        return null;
-      }
-
-      elements.translationStatus.textContent =
-        "Translation failed. Please try again in a moment.";
-      return null;
-    } finally {
-      pendingTranslations -= 1;
-      if (pendingTranslations === 0) {
-        elements.translateWordButton.disabled = false;
-        elements.translateSentenceButton.disabled = false;
-      }
-    }
-  }
-
-  /** A saved word's translations when they cover every enabled language. */
-  function savedWordTranslations(text) {
-    const card = state.flashcards.find((item) => item.word === text.trim());
-    return pickTranslations(card?.translations, state.settings);
-  }
-
-  /** Selects a token and displays its word and sentence context. */
-  async function activateWord(token, sentence) {
-    const word = normalizeHebrewWord(token);
-
-    if (!word) {
-      return;
-    }
-
-    const selectionId = ++state.wordSelectionId;
-    latestSentenceRequest += 1; // a pending sentence translation belongs to the previous selection
-
-    elements.selectedWord.textContent = word;
-    state.activeSentence = sentence.trim();
-    state.activeWordData = {
-      word,
-      sentence: state.activeSentence,
-      translations: null,
-    };
-
-    elements.selectedSentence.textContent = state.activeSentence;
-    elements.reversoLink.href =
-      `https://context.reverso.net/translation/hebrew-english/${encodeURIComponent(word)}`;
-    updateRememberButton();
-
-    setTranslationPlaceholders("word");
-    setTranslationPlaceholders("sentence");
-    elements.translationStatus.textContent = "";
-    elements.wordPanel.classList.remove("hidden");
-
-    await Promise.all([
-      renderWordStructure(word, selectionId),
-      translate(word, "word", selectionId),
-    ]);
-    updateRememberButton();
   }
 
   /** Adds keyboard-accessible Hebrew tokens to the reader, wrapped per sentence. */
@@ -313,7 +89,7 @@ export function createReaderController({
       /** Marks the reading position and opens the word; speech starts only on Resume. */
       const activate = () => {
         markReadingPosition(index, tokenOffset);
-        activateWord(token, sentence);
+        wordPanel.activateWord(token, sentence);
       };
 
       wordElement.addEventListener("click", activate);
@@ -367,7 +143,7 @@ export function createReaderController({
   function turnPage(step) {
     const page = currentPage + step;
     if (page < 0 || page >= pageStarts.length) return;
-    closeWordPanel();
+    wordPanel.closeWordPanel();
     renderPage(page);
     showReadingPosition();
     elements.reader.scrollIntoView({ block: "start", behavior: "smooth" });
@@ -380,7 +156,7 @@ export function createReaderController({
     elements.readerPager.classList.add("hidden");
 
     if (!text) {
-      closeWordPanel();
+      wordPanel.closeWordPanel();
       updateTextWorkspaceControls();
       return;
     }
@@ -400,17 +176,13 @@ export function createReaderController({
 
   /** Resets the current reading session without touching saved words. */
   function clear() {
-    state.activeSentence = "";
-    state.activeWordData = null;
-    state.wordSelectionId += 1;
     elements.editableText.value = "";
     markReadingPosition(null);
     renderedText = "";
     setReaderMode("edit");
     setTextWorkspaceExpanded(false);
-    setTranslationPlaceholders("word");
-    setTranslationPlaceholders("sentence");
-    closeWordPanel();
+    wordPanel.resetTranslations();
+    wordPanel.closeWordPanel();
     renderClickableText();
   }
 
@@ -418,12 +190,10 @@ export function createReaderController({
     clear,
     getSentences: () => sentences,
     markReadingPosition,
-    closeWordPanel,
+    currentText: () => renderedText,
     setReaderMode,
     toggleTextWorkspaceSize,
-    translate,
     turnPage,
-    updateRememberButton,
     updateTextWorkspaceControls,
   };
 }
