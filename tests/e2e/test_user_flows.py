@@ -42,7 +42,13 @@ class UserFlowTests(unittest.TestCase):
         cls.base = f"http://127.0.0.1:{cls.server.server_address[1]}"
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
         cls.playwright = sync_playwright().start()
-        cls.browser = cls.playwright.chromium.launch()
+        try:
+            cls.browser = cls.playwright.chromium.launch()
+        except Exception as error:  # Chromium was not downloaded (playwright install chromium)
+            cls.playwright.stop()
+            cls.server.shutdown()
+            cls.server.server_close()
+            raise unittest.SkipTest(f"Chromium is not available: {str(error).splitlines()[0]}") from error
 
     @classmethod
     def tearDownClass(cls):
