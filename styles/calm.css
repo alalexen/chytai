@@ -1,0 +1,412 @@
+/* Hebrew Reader layout. core.css and features.css keep the interaction behavior;
+   this file owns layout and spacing; swiss.css owns tokens, shapes and type. */
+
+:root {
+  /* Map the legacy core.css variables onto the theme tokens in swiss.css. */
+  --bg: var(--c-page);
+  --panel: var(--c-raised);
+  --panel-2: var(--c-surface);
+  --text: var(--c-text);
+  --muted: var(--c-muted);
+  --border: var(--c-line);
+  --purple: var(--c-accent);
+  --ink: var(--c-text);
+  font-family: var(--font-ui);
+}
+
+/* Base */
+*, *::before, *::after { box-sizing: border-box; }
+html { min-height: 100%; background: var(--c-page); }
+body { min-height: 100vh; margin: 0; background: var(--c-page); color: var(--c-text); font: 400 15px/1.55 var(--font-ui); }
+button, input, textarea, select { font: inherit; }
+button, .context-button { cursor: pointer; font-weight: 500; border-radius: 6px; border: 1px solid var(--c-line); background: transparent; color: var(--c-text); box-shadow: none; transition: background-color .15s ease, color .15s ease, border-color .15s ease; }
+button:hover:not(:disabled), .context-button:hover:not(:disabled) { background: var(--c-hover); color: var(--c-text); box-shadow: none; transform: none; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .sidebar-link:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+button.secondary, .icon-button { background: transparent; color: var(--c-text); border: 1px solid var(--c-line); box-shadow: none; }
+button.secondary:hover:not(:disabled), .icon-button:hover:not(:disabled) { background: var(--c-hover); }
+input, select, textarea { color: var(--c-text); border: 1px solid var(--c-line); border-radius: 6px; background: var(--c-raised); box-shadow: none; }
+input::placeholder, textarea::placeholder, .editable-text::placeholder { color: var(--c-muted); opacity: 1; font-family: var(--font-ui); }
+strong, b { font-weight: 500; }
+
+/* Decorations are off: images and ornaments add noise during long reading. */
+
+/* Shell */
+.workspace-layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); width: min(1480px, calc(100% - 40px)); min-height: calc(100vh - 40px); margin: 20px auto; background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 10px; overflow: clip; box-shadow: none; }
+.workspace-sidebar { display: flex; flex-direction: column; min-width: 0; min-height: 100%; padding: 26px 14px 22px; background: var(--c-sidebar); border-right: 1px solid var(--c-line); position: relative; top: auto; height: auto; z-index: 2; }
+.brand-block { display: flex; align-items: flex-start; min-height: 0; margin: 0 10px 22px; color: var(--c-text); }
+.brand-block span { font: 500 20px/1.15 var(--font-ui); letter-spacing: -.01em; text-transform: none; }
+.sidebar-navigation { display: grid; align-content: start; gap: 4px; margin: 0; padding: 0; }
+.workspace-sidebar .sidebar-link { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid transparent; border-radius: 6px; background: transparent; box-shadow: none; color: var(--c-text); text-align: left; font: 400 14px/1.25 var(--font-ui); white-space: normal; }
+.workspace-sidebar .sidebar-link:hover:not(:disabled) { background: var(--c-hover); color: var(--c-text); }
+.workspace-sidebar .sidebar-link.is-active { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on-accent); font-weight: 500; }
+#openSettingsButton { margin-top: 12px; }
+.workspace-main.app-shell { min-width: 0; width: auto; max-width: none; margin: 0; padding: 26px clamp(20px, 3.5vw, 56px) 52px; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+.workspace-topbar { position: relative; display: flex; justify-content: flex-end; align-items: center; gap: 14px; height: 38px; margin: 0 0 18px; }
+.workspace-topbar .session-timer { display: flex; flex-direction: row; align-items: center; gap: 7px; padding: 0; margin: 0; border: 0; background: transparent; box-shadow: none; border-radius: 0; font: 400 13px/1.2 var(--font-ui); color: var(--c-muted); }
+.workspace-topbar .session-timer time { font: inherit; color: inherit; font-variant-numeric: tabular-nums; }
+.workspace-topbar .session-timer-label { display: none; }
+.session-timer .clock-symbol { font-size: 17px; color: var(--c-muted); }
+.theme-toggle { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 1px solid var(--c-line); background: transparent; color: var(--c-text); font-size: 17px; }
+.theme-toggle:hover:not(:disabled) { background: var(--c-hover); color: var(--c-text); }
+
+/* Headings: sentence case, normal tracking, weight for hierarchy. */
+.page-view { min-width: 0; }
+.page-heading { min-height: 0; display: block; position: relative; margin: 0 0 24px; padding: 0; background: none; }
+.page-heading-text { display: flex; align-items: flex-start; gap: 0; max-width: none; }
+.page-heading h1 { margin: 0 0 6px; font: 500 clamp(26px, 2.6vw, 34px)/1.15 var(--font-ui); letter-spacing: -.01em; color: var(--c-text); text-transform: none; }
+.page-heading h1[lang='he'] { font-family: var(--font-hebrew); letter-spacing: 0; }
+.page-heading p { margin: 0; font: 400 14px/1.5 var(--font-ui); color: var(--c-muted); }
+.card { padding: 22px; background: var(--c-raised); border: 1px solid var(--c-line); border-radius: 10px; box-shadow: none; color: var(--c-text); }
+.card h2, .card h3, .section-title-row h2 { margin: 0; color: var(--c-text); font: 500 17px/1.3 var(--font-ui); letter-spacing: 0; }
+.eyebrow { color: var(--c-muted); font-weight: 500; letter-spacing: .04em; }
+.section-copy > p, .section-heading p, .section-help { color: var(--c-muted); }
+
+/* Read */
+.read-inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 0 0 20px; }
+.read-inputs > .card { min-width: 0; min-height: 230px; padding: 20px; }
+.section-title-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.read-inputs .upload-intro, .paste-card > p { margin: 0 0 12px; color: var(--c-muted); font-size: 13px; }
+.upload-zone, .read-inputs label.upload-zone { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px; width: 100%; min-height: 108px; padding: 18px; border: 1px dashed var(--c-line); border-radius: 8px; background: var(--c-surface); color: var(--c-text); cursor: pointer; }
+.upload-zone:hover, .read-inputs label.upload-zone:hover { border-color: var(--c-accent); background: var(--c-hover); }
+.upload-icon { font-size: 26px; font-weight: 400; line-height: 1; color: var(--c-muted); }
+.upload-title { font: 500 14px/1.2 var(--font-ui); }
+#imageInput { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.read-inputs .upload-help { color: var(--c-muted); font-size: 13px; }
+.read-inputs select, .reader-card select { max-width: 100%; min-height: 34px; padding: 5px 8px; }
+.paste-card textarea { display: block; width: 100%; min-height: 110px; padding: 12px; resize: vertical; direction: rtl; text-align: right; font: 400 17px/1.7 var(--font-hebrew); }
+.paste-card > button { margin-top: 12px; }
+.reader-card { padding: 24px; }
+.reader-card .section-heading { display: flex; align-items: start; justify-content: space-between; gap: 15px; }
+.reader-card .section-copy > p { margin: 5px 0 0; }
+.reader-card .speech-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 0 18px; }
+.reader-card .speech-controls label { font-size: 13px; }
+.reader-card .speech-controls button { min-height: 36px; }
+/* The reading surface: generous Hebrew line height, comfortable measure, no nested scroll. */
+.reader-card .editable-text, .reader-card .reader { width: 100%; min-height: 175px; max-height: none; overflow: visible; padding: 24px 28px; border: 1px solid var(--c-line-soft); border-radius: 8px; background: var(--c-surface); color: var(--c-text); font: 400 22px/1.95 var(--font-hebrew); }
+.reader-card .reader > *, .reader-card .reader { max-inline-size: 100%; }
+.reader-card .text-workspace-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.word-token { border-radius: 3px; transition: background-color .1s ease; }
+.word-token:hover, .word-token:focus, .word-token:focus-visible { background: var(--c-word); }
+.word-panel { margin-top: 22px; max-height: none; overflow: visible; background: var(--c-raised); }
+.word-panel-header { display: flex; align-items: center; justify-content: space-between; }
+.selected-word { font: 500 30px/1.5 var(--font-hebrew); }
+.selected-sentence { font: 400 19px/1.8 var(--font-hebrew); }
+.translation-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; }
+.translation-item { min-width: 0; padding: 12px; border: 1px solid var(--c-line); border-radius: 8px; background: var(--c-surface); }
+.translation-item::after, .accent-pink::after, .accent-cyan::after, .accent-yellow::after { display: none; }
+.translation-label { color: var(--c-muted); font-size: 12px; }
+.translation-value { color: var(--c-text); font-weight: 400; }
+.reference-section { border-top: 1px solid var(--c-line); }
+
+/* Override the warm leftovers in features.css. */
+.speech-controls select, .settings-modal select { border: 1px solid var(--c-line); border-radius: 6px; background: var(--c-raised); color: var(--c-text); }
+.image-preview { border: 1px solid var(--c-line); border-radius: 8px; box-shadow: none; }
+.crop-selection { border-color: var(--c-raised); outline-color: var(--c-accent); background: var(--c-hover); }
+.crop-controls { border: 1px solid var(--c-line); border-radius: 8px; background: var(--c-surface); }
+.word-structure-section { border-top-color: var(--c-line); }
+.word-structure-part { border: 1px solid var(--c-line); border-radius: 6px; background: var(--c-surface); }
+.prefix-part { color: var(--c-accent); background: var(--c-word); }
+.base-part { font-weight: 500; }
+
+/* Saved words */
+.vocab-toolbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; margin-bottom: 18px; }
+.vocab-search-label { display: flex; align-items: center; flex: 1 1 220px; min-width: 180px; border: 1px solid var(--c-line); border-radius: 6px; background: var(--c-raised); }
+.vocab-search-label span { padding: 0 8px; color: var(--c-muted); }
+.vocab-search-label input { flex: 1; width: 100%; min-height: 40px; padding: 8px; border: 0; border-radius: 0; background: transparent; outline-offset: -2px; }
+.toolbar-field { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--c-muted); }
+.toolbar-field select { min-height: 40px; padding: 5px 10px; }
+.vocab-toolbar > button { min-height: 40px; }
+.vocab-subtoolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0 14px; font-size: 13px; color: var(--c-muted); }
+.text-button, .back-link { border: 0; padding: 5px 0; background: none; color: var(--c-accent); font-size: 13px; text-decoration: none; }
+.vocab-date-group { margin: 0 0 22px; border: 1px solid var(--c-line); border-radius: 10px; background: var(--c-raised); overflow: hidden; }
+.vocab-group-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px; border-bottom: 1px solid var(--c-line); background: var(--c-surface); }
+.vocab-group-heading h2 { margin: 0; font: 500 15px/1.3 var(--font-ui); }
+.vocab-group-heading > span { font-size: 13px; color: var(--c-muted); }
+.vocab-group-list { display: grid; }
+.vocab-row { min-width: 0; padding: 0 18px; border-bottom: 1px solid var(--c-line-soft); }
+.vocab-row:last-child { border-bottom: none; }
+.vocab-row-main { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; min-height: 70px; padding: 12px 0; }
+.vocab-check { flex: 0 0 auto; accent-color: var(--c-accent); }
+.vocab-term { display: flex; flex: 1 1 230px; flex-direction: column; min-width: 0; }
+.vocab-hebrew { color: var(--c-text); font: 400 23px/1.4 var(--font-hebrew); }
+.vocab-meaning { color: var(--c-text); font: 400 15px/1.5 var(--font-ui); }
+.vocab-context, .vocab-sentence, .vocab-timestamp { color: var(--c-muted); font-size: 13px; font-weight: 400; }
+.vocab-row-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.vocab-icon-button { border: 0; min-width: 32px; min-height: 32px; background: none; }
+.vocab-open, .study-reveal, .day-toolbar button, #studySavedButton, #studyDayButton, .remember-button, .settings-actions button { padding: 9px 16px; background: var(--c-accent); color: var(--c-on-accent); border: 1px solid var(--c-accent); box-shadow: none; }
+.vocab-open:hover:not(:disabled), .study-reveal:hover:not(:disabled), .day-toolbar button:hover:not(:disabled), #studySavedButton:hover:not(:disabled), #studyDayButton:hover:not(:disabled), .remember-button:hover:not(:disabled), .settings-actions button:hover:not(:disabled) { background: var(--c-accent-hover); border-color: var(--c-accent-hover); color: var(--c-on-accent); }
+.vocab-expanded { padding: 12px 0 18px; border-top: 1px solid var(--c-line-soft); }
+.vocab-translations { display: grid; gap: 8px; }
+.vocab-translation, .vocab-translation small { font-weight: 400; }
+.vocab-empty { padding: 34px 10px; color: var(--c-muted); }
+.vocab-delete { color: var(--c-danger); }
+
+/* Calendar */
+.calendar-layout { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(230px, .9fr); gap: 20px; }
+.calendar-panel { min-width: 0; }
+.calendar-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 20px; }
+.month-navigation { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-width: 0; }
+.month-navigation h2 { font: 500 18px/1.2 var(--font-ui); white-space: nowrap; }
+.calendar-arrow { width: 36px; height: 36px; padding: 0; font-size: 20px; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; width: 100%; }
+.calendar-weekday { min-width: 0; padding: 8px 0; color: var(--c-muted); font-size: 12px; text-align: center; }
+.calendar-day { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-width: 0; min-height: 64px; padding: 10px 2px; border: 1px solid var(--c-line-soft); border-radius: 6px; background: var(--c-raised); color: var(--c-text); }
+.calendar-day:hover:not(:disabled) { background: var(--c-hover); }
+.calendar-day.is-outside { opacity: .4; }
+.calendar-day.has-words { background: var(--c-word); }
+.calendar-day.is-busy { background: var(--c-word); border-color: var(--c-accent); }
+.calendar-day.is-today { border-color: var(--c-accent); box-shadow: inset 0 0 0 1px var(--c-accent); }
+.calendar-day[aria-pressed='true'] { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on-accent); }
+.calendar-day-number { font: 500 14px/1.2 var(--font-ui); }
+.calendar-day-count { color: inherit; font-size: 11px; white-space: nowrap; }
+.calendar-insights { display: block; min-width: 0; }
+.calendar-summary { height: 100%; }
+.calendar-summary h2 { margin-bottom: 18px; }
+.calendar-summary > div { display: flex; align-items: baseline; justify-content: space-between; gap: 15px; padding: 12px 0; border-bottom: 1px solid var(--c-line-soft); }
+.calendar-summary strong { font: 500 22px/1.2 var(--font-ui); }
+.calendar-summary span, .calendar-summary p { font-size: 13px; color: var(--c-muted); }
+.calendar-summary p { margin-top: 16px; }
+.page-heading-day { margin-bottom: 20px; }
+.day-toolbar { display: flex; align-items: center; gap: 15px; margin: 0 0 16px; }
+.day-toolbar > span { display: none; }
+.day-toolbar button { margin-left: auto; }
+.day-words-list { border: 1px solid var(--c-line); border-radius: 10px; overflow: hidden; }
+
+/* Study */
+.study-header { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin: 0 0 16px; }
+.study-card { min-height: 440px; padding: 28px; }
+.study-card-top { display: flex; justify-content: space-between; align-items: center; gap: 18px; }
+.study-arrow { min-width: 36px; min-height: 36px; padding: 0; font-size: 22px; }
+.study-counter { display: flex; flex: 1; align-items: center; gap: 16px; min-width: 0; font-size: 13px; color: var(--c-muted); }
+.study-counter progress { flex: 1; height: 6px; }
+progress { accent-color: var(--c-accent); }
+progress::-webkit-progress-bar { background: var(--c-line-soft); border-radius: 3px; }
+progress::-webkit-progress-value { background: var(--c-accent); border-radius: 3px; }
+.study-prompt { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 230px; padding: 24px 10px; text-align: center; }
+.study-big-word { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; }
+.study-big-word strong { font: 400 clamp(40px, 5vw, 64px)/1.3 var(--font-hebrew); color: var(--c-text); }
+.study-sound { width: 38px; height: 38px; }
+.study-prompt p { margin: 10px 0; font: 400 19px/1.8 var(--font-hebrew); }
+.study-reveal { display: block; margin: 0 auto; min-width: 170px; }
+.study-answer { padding: 18px 0 6px; border-top: 1px solid var(--c-line); }
+.study-answer-symbol { display: none; }
+.study-translations { display: grid; gap: 10px; }
+.study-translation-row { display: flex; justify-content: space-between; gap: 16px; padding: 10px; border-bottom: 1px solid var(--c-line-soft); }
+.study-translation-row strong { font-weight: 500; }
+.study-ratings { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 22px; }
+.study-ratings button { min-height: 44px; padding: 8px; font-size: 14px; }
+.study-ratings button span { display: none; }
+.study-ratings .rating-again { border-color: var(--c-danger); color: var(--c-danger); }
+.study-ratings .rating-hard { border-color: var(--c-warning); color: var(--c-warning); }
+.study-ratings .rating-good { border-color: var(--c-accent); color: var(--c-accent); }
+.study-ratings .rating-easy { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on-accent); }
+.study-complete { font-weight: 400; }
+
+/* Settings */
+.settings-backdrop { position: fixed; z-index: 50; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--c-backdrop); padding: 18px; }
+.settings-modal { max-height: calc(100vh - 36px); overflow: auto; width: min(540px, 100%); padding: 26px; background: var(--c-raised); color: var(--c-text); border: 1px solid var(--c-line); border-radius: 12px; box-shadow: none; }
+.settings-header { display: flex; align-items: start; justify-content: space-between; gap: 15px; margin-bottom: 20px; }
+.settings-header h2 { margin: 0; font: 500 22px/1.2 var(--font-ui); }
+.settings-grid { display: grid; gap: 13px; }
+.settings-field { display: grid; gap: 7px; font-size: 14px; }
+.settings-field select { min-height: 42px; padding: 8px 11px; }
+.appearance-settings, .language-settings { display: flex; flex-wrap: wrap; gap: 10px 16px; margin: 20px 0 0; padding: 16px 0 0; border: 0; border-top: 1px solid var(--c-line); }
+.appearance-settings legend, .language-settings legend { padding: 0; font-size: 15px; font-weight: 500; }
+.appearance-options { display: flex; gap: 10px; flex-wrap: wrap; }
+.appearance-options label { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border: 1px solid var(--c-line); border-radius: 6px; font-size: 14px; }
+.appearance-options label:has(input:checked) { border-color: var(--c-accent); }
+.appearance-options input, .language-settings input { accent-color: var(--c-accent); }
+.language-settings p { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--c-muted); }
+.language-settings label { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; }
+.settings-actions { display: flex; justify-content: flex-end; margin-top: 18px; }
+
+@media (max-width: 1050px) {
+  .workspace-layout { width: calc(100% - 24px); min-height: calc(100vh - 24px); margin: 12px auto; grid-template-columns: 176px minmax(0, 1fr); }
+  .workspace-sidebar { padding: 22px 10px; }
+  .workspace-main.app-shell { padding: 22px 22px 36px; }
+  .read-inputs { gap: 12px; }
+  .calendar-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .workspace-layout { display: block; width: 100%; min-height: 100vh; margin: 0; border: 0; border-radius: 0; }
+  .workspace-sidebar { display: block; padding: 14px 14px 10px; border: 0; border-bottom: 1px solid var(--c-line); }
+  .brand-block { margin: 0 0 10px; }
+  .brand-block span { font-size: 18px; }
+  .sidebar-navigation { display: flex; flex-wrap: wrap; gap: 4px; }
+  .workspace-sidebar .sidebar-link { width: auto; flex: 1 1 auto; justify-content: center; min-height: 38px; padding: 7px 8px; font-size: 13px; white-space: nowrap; }
+  #openSettingsButton { margin: 0; }
+  .workspace-main.app-shell { padding: 14px 14px 36px; }
+  .read-inputs { grid-template-columns: 1fr; }
+  .read-inputs > .card { min-height: 0; }
+  .card { padding: 16px; }
+  .reader-card { padding: 16px; }
+  .reader-card .editable-text, .reader-card .reader { font-size: 20px; padding: 16px; }
+  .vocab-row { padding: 0 12px; }
+  .calendar-day { min-height: 52px; padding: 7px 1px; }
+  .study-card { padding: 16px; min-height: 360px; }
+  .study-ratings { gap: 6px; }
+}
+
+/* Empty status lines should not reserve space. */
+.status:empty { display: none; }
+
+/* ---- Reading UX ---------------------------------------------------------
+   The text is the main thing on the Read page:
+   - source inputs disappear while reading ("Edit text" brings them back);
+   - the word panel docks beside the text instead of pushing content below;
+   - the panel is compact: translations are a list, helper copy is dropped. */
+
+#readView:has(#reader:not(.hidden)) .read-inputs { display: none; }
+
+
+.reader-card .section-heading { flex-wrap: wrap; align-items: center; }
+.reader-card .section-copy > p { font-size: 13px; }
+.reader-card .speech-controls { margin: 0; }
+.text-workspace { margin-top: 16px; }
+
+/* Word panel content */
+/* core.css centers the panel with left/transform and pins its bottom; this layout positions it itself. */
+.word-panel { left: auto; bottom: auto; transform: none; width: auto; margin: 0; padding: 18px 20px; scrollbar-gutter: auto; }
+/* core.css makes the header sticky with negative margins and a dark gradient; reset it. */
+.word-panel-header { position: static; gap: 12px; margin: 0; padding: 0; background: none; }
+.word-panel .eyebrow { margin: 0 0 2px; font-size: 11px; }
+.selected-word { font-size: 34px; line-height: 1.2; }
+.selected-word-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+.selected-word-actions button { min-height: 34px; padding: 6px 12px; font-size: 13px; }
+.word-panel .translation-section, .word-panel .word-structure-section, .word-panel .reference-section { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--c-line-soft); }
+.word-panel .translation-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; }
+.word-panel .translation-heading h3 { margin: 0; font: 500 11px/1.3 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--c-muted); }
+.word-panel .section-help { display: none; }
+.word-panel .translation-heading button, .word-panel .inline-actions button, .word-panel .context-button { min-height: 30px; padding: 4px 10px; font-size: 12px; }
+.word-panel .inline-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.word-panel .translation-section .translation-heading:has(.selected-sentence) { flex-direction: column; align-items: stretch; }
+.word-panel .selected-sentence { margin: 6px 0 0; font-size: 16px; line-height: 1.7; }
+.word-panel .translation-grid { grid-template-columns: 1fr; gap: 0; }
+.word-panel .translation-item { min-height: 0; display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: baseline; gap: 8px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--c-line-soft); border-radius: 0; background: transparent; }
+.word-panel .translation-item:last-child { border-bottom: 0; }
+.word-panel .translation-label { font-size: 0; }
+.word-panel [data-language="uk"] .translation-label::before { content: "UK"; }
+.word-panel [data-language="en"] .translation-label::before { content: "EN"; }
+.word-panel [data-language="ru"] .translation-label::before { content: "RU"; }
+.word-panel .translation-label::before { font: 500 11px/1 var(--font-ui); letter-spacing: .06em; color: var(--c-muted); }
+.word-panel .translation-value { font-size: 15px; }
+
+/* Laptop and desktop: dock the panel in a right column that stays in view while scrolling. */
+@media (min-width: 861px) {
+  #readView:has(#wordPanel:not(.hidden)) { display: grid; grid-template-columns: minmax(0, 1fr) clamp(280px, 30vw, 360px); column-gap: 28px; align-items: start; }
+  #readView:has(#wordPanel:not(.hidden)) > .page-heading { grid-column: 1 / -1; }
+  #readView .reader-card { grid-column: 1; min-width: 0; }
+  #wordPanel { grid-column: 2; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; margin-top: 0; }
+}
+
+/* Phones and small tablets: a compact bottom sheet; the text above stays readable. */
+@media (max-width: 860px) {
+  #wordPanel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; max-height: 42vh; overflow-y: auto; margin: 0; border: 0; border-top: 2px solid var(--c-text); border-radius: 0; background: var(--c-raised); }
+  #readView:has(#wordPanel:not(.hidden)) .reader-card { margin-bottom: 42vh; }
+}
+
+/* Empty state: only the two ways to start (upload or paste); the editor appears once there is text. */
+#readView:has(#editableText:placeholder-shown):has(#reader.hidden) .reader-card { display: none; }
+
+/* Image upload: one action row under the preview.
+   Recognize is the primary action, Remove sits apart on the right,
+   Undo crop only appears after a crop, and the row yields to crop controls while cropping.
+   The OCR engine is chosen in Settings, so the duplicate picker here is hidden. */
+.image-preview { max-height: 360px; }
+.image-choice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.image-choice-actions button, .crop-controls .actions button { min-height: 36px; padding: 7px 14px; font-size: 14px; }
+.image-choice-actions #recognizeButton { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on-accent); }
+.image-choice-actions #recognizeButton:hover:not(:disabled) { background: var(--c-accent-hover); border-color: var(--c-accent-hover); }
+.image-choice-actions .clear-image-button { margin-left: auto; border-color: transparent; color: var(--c-muted); }
+.image-choice-actions .clear-image-button:hover:not(:disabled) { color: var(--c-danger); background: transparent; }
+#imageWorkspace:not(.is-cropped) #useFullImageButton { display: none; }
+#imageWorkspace:has(.image-preview-frame.is-cropping) .image-choice-actions { display: none; }
+.crop-controls { margin-top: 12px; padding: 10px 12px; }
+.crop-controls p { font-size: 13px; }
+.crop-controls .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.crop-controls #applyCropButton { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on-accent); }
+#ocrStatus { margin-top: 8px; font-size: 13px; color: var(--c-muted); }
+/* While a page is loaded, the file picker is redundant; "Remove" brings it back. */
+.upload-card:has(#imageWorkspace:not(.hidden)) :is(.upload-intro, .upload-zone, .upload-help) { display: none; }
+
+/* Full-screen reading: the text workspace covers the window as a centered column.
+   The toggle stays pinned top-right, and the word panel slides over on the right. */
+.text-workspace.is-expanded { position: fixed; inset: 0; z-index: 60; margin: 0; padding: 72px max(24px, calc((100vw - 860px) / 2)) 40px; overflow-y: auto; background: var(--c-page); }
+.text-workspace.is-expanded .editable-text, .text-workspace.is-expanded .reader { min-height: calc(100vh - 112px); max-height: none; font-size: 26px; line-height: 2; }
+body:has(.text-workspace.is-expanded) { overflow: hidden; }
+body:has(.text-workspace.is-expanded) #resizeTextButton { position: fixed; top: 14px; right: 16px; z-index: 62; min-height: 40px; padding: 8px 16px; font-size: 14px; font-weight: 500; background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on-accent); }
+.text-workspace.is-expanded { cursor: zoom-out; }
+.text-workspace.is-expanded > * { cursor: auto; }
+body:has(.text-workspace.is-expanded) #wordPanel { position: fixed; z-index: 61; }
+@media (min-width: 861px) {
+  body:has(.text-workspace.is-expanded) #wordPanel { top: 64px; right: 16px; bottom: 16px; left: auto; width: 360px; max-height: none; padding: 18px 20px; border: 1px solid var(--c-line); background: var(--c-raised); }
+  body:has(.text-workspace.is-expanded):has(#wordPanel:not(.hidden)) .text-workspace.is-expanded { padding-right: max(400px, calc((100vw - 860px) / 2)); }
+}
+
+/* core.css paints a navy scrollbar on the word panel; follow the palette instead. */
+.word-panel { scrollbar-color: var(--c-line) transparent; scrollbar-width: thin; }
+.word-panel::-webkit-scrollbar { width: 8px; }
+.word-panel::-webkit-scrollbar-track { margin: 0; background: transparent; }
+.word-panel::-webkit-scrollbar-thumb { border: 0; border-radius: 4px; background: var(--c-line); }
+
+/* Swiss cards drop side padding; the word panel keeps it so its content never touches the edges. */
+#wordPanel { padding-left: 20px; padding-right: 20px; }
+
+/* Reading toolbar: the voice is chosen in Settings, so only speed, Speak and Stop stay here, on one line. */
+.reader-card .speech-controls :is(label[for="voiceSelect"], #voiceSelect) { display: none; }
+.reader-card .speech-controls { flex-wrap: nowrap; gap: 6px; }
+.reader-card .speech-controls label { margin-right: 2px; }
+.reader-card .speech-controls select { min-height: 34px; }
+.reader-card .speech-controls button { min-height: 34px; padding: 6px 14px; font-size: 14px; }
+.text-workspace-actions button { min-height: 34px; padding: 6px 14px; font-size: 14px; }
+
+/* A saved word: the Remember button turns into a calm confirmation. */
+.selected-word-actions .remember-button.is-saved { background: transparent; border-color: var(--c-line); color: var(--c-text); }
+.selected-word-actions .remember-button.is-saved:hover:not(:disabled) { background: var(--c-hover); color: var(--c-text); }
+.word-panel #translationStatus { margin: 6px 0 0; font-size: 13px; color: var(--c-danger); }
+
+/* Saved Texts: a quiet hairline list, like Saved Words. */
+.texts-group-title { margin: 32px 0 4px; font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--c-muted); border: 0; }
+.texts-list { display: grid; }
+.text-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24px; padding: 14px 0; border-bottom: 1px solid var(--c-line); }
+.text-preview { grid-column: 1 / -1; margin: 0; font-size: 17px; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.text-meta { margin: 0; font-size: 13px; color: var(--c-muted); }
+.text-actions { display: flex; align-items: center; gap: 16px; }
+.text-actions .text-button { padding: 0; border: 0; background: transparent; color: var(--c-text); text-decoration: underline; text-underline-offset: 3px; min-height: 0; font-size: 14px; }
+.text-actions .text-delete { color: var(--c-muted); }
+.text-save { min-height: 32px; padding: 4px 14px; font-size: 13px; }
+.text-saved-mark { font-size: 13px; color: var(--c-muted); }
+.text-empty { margin: 8px 0; color: var(--c-muted); font-size: 14px; }
+.text-translations { grid-column: 1 / -1; display: grid; gap: 14px; padding-top: 10px; }
+.text-translation-source { margin: 0; font-size: 16px; }
+.text-translation-row { display: flex; gap: 24px; margin: 2px 0 0; font-size: 14px; }
+/* Language label column shared by saved words, study and saved texts. */
+.vocab-translation small, .study-translation-row > :first-child, .text-translation-row small { flex: 0 0 96px; color: var(--c-muted); font-size: 13px; font-weight: 400; }
+
+/* Where reading will resume, and which sentence is being read aloud. */
+.reader-sentence.is-reading-position { background: var(--c-word); border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+
+/* Reading mode: no editing hint, and Close sits at the far left of the heading. */
+.reader-card:has(#reader:not(.hidden)) .section-copy > p { display: none; }
+.reader-card .section-copy { align-self: stretch; }
+.reader-card .section-title-row { justify-content: flex-start; gap: 16px; }
+#closeReadingButton { order: -1; }
+
+/* The page hint lives in the heading's tooltip instead of taking space on every page. */
+.page-heading h1[data-hint] { position: relative; cursor: help; }
+.page-heading h1[data-hint]:hover::before, .page-heading h1[data-hint]:focus::before {
+  content: attr(data-hint); position: absolute; left: 0; top: 100%; z-index: 30; margin-top: 10px;
+  width: max-content; max-width: min(420px, 85vw); padding: 9px 12px;
+  font: 400 13px/1.45 var(--font-ui); letter-spacing: 0; text-transform: none; text-align: left;
+  color: var(--c-text); background: var(--c-raised); border: 1px solid var(--c-line); pointer-events: none;
+}
+
+/* Accessibility: skip link, visible keyboard focus, and reduced motion. */
+.skip-link { position: absolute; left: 8px; top: -48px; z-index: 100; padding: 8px 14px; background: var(--c-raised); color: var(--c-text); border: 1px solid var(--c-line); }
+.skip-link:focus { top: 8px; }
+.word-token:focus-visible, .page-heading h1[data-hint]:focus-visible { outline: 2px solid var(--c-signal); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  .word-token:hover, .word-token:focus { transform: none; }
+}

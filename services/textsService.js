@@ -1,0 +1,31 @@
+import { readJson, safeSetItem } from "../utils/storage.js";
+import { requestJson as request } from "./apiClient.js";
+
+const SESSION_KEY = "hebrewReaderSessionTexts";
+const SESSION_LIMIT = 20;
+
+/** Lists texts stored in the database. */
+export function listSavedTexts() {
+  return request("/api/texts");
+}
+
+/** Stores a text with its sentence translations; returns the stored text. */
+export function saveText({ text, translations }) {
+  return request("/api/texts", { method: "POST", body: JSON.stringify({ text, translations }) });
+}
+
+/** Deletes a stored text. */
+export function deleteSavedText(id) {
+  return request(`/api/texts/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+/** Recent texts live only in this browser tab's session until saved. */
+export function loadSessionTexts() {
+  const items = readJson(sessionStorage, SESSION_KEY, []);
+  return Array.isArray(items) ? items : [];
+}
+
+/** Persists recent texts for this session, newest first, capped at SESSION_LIMIT. */
+export function storeSessionTexts(items) {
+  safeSetItem(sessionStorage, SESSION_KEY, JSON.stringify(items.slice(0, SESSION_LIMIT)));
+}

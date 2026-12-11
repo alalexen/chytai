@@ -1,0 +1,25 @@
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# Ignore new Markdown working/docs files by default.
+*.md
+
+# Local database / service credentials.
+.env
+.env.*
+!.env.example
+
+# Generated layout screenshots from browser QA
+ui-preview/
+
+# Editors, caches and local artifacts.
+.idea/
+.vscode/
+*.swp
+node_modules/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.log

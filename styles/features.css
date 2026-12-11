@@ -1,0 +1,331 @@
+
+
+.session-timer {
+  flex: 0 0 auto;
+  min-width: 112px;
+  padding: 0.65rem 0.8rem 0.58rem;
+  border: 1px solid rgba(250, 203, 153, 0.38);
+  border-radius: 14px;
+  color: #fff8f1;
+  background: rgba(255, 248, 241, 0.08);
+  backdrop-filter: blur(4px);
+  text-align: right;
+}
+
+.session-timer-label {
+  display: block;
+  margin-bottom: 0.08rem;
+  color: #facb99;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+}
+
+.session-timer time {
+  display: block;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.035em;
+}
+
+@media (max-width: 720px) {
+
+  .session-timer {
+    min-width: 100px;
+    padding: 0.55rem 0.65rem;
+  }
+
+  .session-timer time {
+    font-size: 0.94rem;
+  }
+}
+
+/* Image cropping before OCR. */
+.image-workspace {
+  margin-top: 1rem;
+}
+
+.image-preview-frame {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 16px;
+  user-select: none;
+  touch-action: none;
+}
+
+.image-preview {
+  display: block;
+  max-width: 100%;
+  max-height: 520px;
+  margin: 0;
+  border: 1px solid rgba(90, 25, 20, 0.2);
+  border-radius: 16px;
+  box-shadow: 0 10px 28px rgba(76, 42, 32, 0.08);
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+.image-preview-frame.is-cropping {
+  cursor: crosshair;
+}
+
+.image-preview-frame.is-cropping::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: rgba(22, 9, 9, 0.1);
+}
+
+.crop-selection {
+  position: absolute;
+  z-index: 2;
+  border: 2px solid #fff8f1;
+  outline: 1px solid #5a1914;
+  border-radius: 5px;
+  pointer-events: none;
+  background: rgba(250, 203, 153, 0.11);
+  box-shadow: 0 0 0 9999px rgba(43, 17, 13, 0.34);
+}
+
+.image-choice-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 0.85rem;
+}
+
+.crop-controls {
+  margin-top: 0.85rem;
+  padding: 0.95rem 1rem;
+  border: 1px solid rgba(90, 25, 20, 0.14);
+  border-radius: 14px;
+  background: #fffaf4;
+}
+
+.crop-controls p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.crop-controls .actions {
+  margin-top: 0.7rem;
+}
+
+/* Shared select styling keeps Voice and Settings consistent. */
+.speech-controls select,
+.settings-modal select {
+  max-width: 230px;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid rgba(90, 25, 20, 0.2);
+  border-radius: 999px;
+  color: var(--text);
+  background: #f9efe5;
+  box-shadow: none;
+}
+
+.image-choice-actions {
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.clear-image-button {
+  margin-left: auto;
+}
+
+.selected-sentence {
+  color: var(--c-muted);
+  font-style: italic;
+  quotes: "“" "”";
+}
+
+.selected-sentence::before {
+  content: open-quote;
+}
+
+.selected-sentence::after {
+  content: close-quote;
+}
+
+.settings-backdrop {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(9, 10, 20, 0.58);
+  backdrop-filter: blur(8px);
+}
+
+.settings-backdrop.hidden {
+  display: none;
+}
+
+.settings-modal {
+  width: min(620px, calc(100vw - 2rem));
+  max-height: min(760px, calc(100vh - 2rem));
+  overflow-y: auto;
+  padding: 1.35rem;
+  border: 2px solid var(--border);
+  border-radius: 24px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.42);
+}
+
+.settings-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.settings-header h2 {
+  margin: 0.2rem 0 0;
+}
+
+.settings-grid {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.settings-field {
+  display: grid;
+  gap: 0.4rem;
+  font-weight: 800;
+}
+
+.settings-field select {
+  width: 100%;
+  max-width: none;
+}
+
+.language-settings {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 2px solid var(--border);
+  border-radius: 16px;
+}
+
+.language-settings legend {
+  padding: 0 0.35rem;
+  font-weight: 900;
+}
+
+.language-settings p {
+  margin: 0 0 0.25rem;
+  color: var(--muted);
+}
+
+.language-settings label {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.settings-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 1.25rem;
+}
+
+.translation-item.is-hidden {
+  display: none;
+}
+
+
+/* Hebrew prefix hints are intentionally presented as possible decompositions. */
+.word-structure-section {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(90, 25, 20, 0.15);
+}
+
+.word-structure-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+
+.word-structure-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 38px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid rgba(90, 25, 20, 0.15);
+  border-radius: 999px;
+  background: #fffaf4;
+  color: var(--text);
+}
+
+.word-structure-token {
+  color: inherit;
+  font-family: "Arial Hebrew", Arial, sans-serif;
+  font-size: 1.05rem;
+}
+
+.word-structure-meaning {
+  direction: ltr;
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.prefix-part {
+  color: #5a1914;
+  background: #f6e8db;
+}
+
+.base-part {
+  font-weight: 700;
+}
+
+
+/* One text workspace switches between editing and clickable reading. */
+.text-workspace {
+  margin-top: 1rem;
+}
+
+.text-workspace .editable-text,
+.text-workspace .reader {
+  width: 100%;
+  min-height: 210px;
+  margin-top: 0;
+}
+
+.text-workspace.is-expanded .editable-text,
+.text-workspace.is-expanded .reader {
+  min-height: 70vh;
+}
+
+.text-workspace-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.text-workspace-actions #resizeTextButton {
+  margin-left: auto;
+}
+
+.text-workspace .reader {
+  overflow-y: auto;
+}
+
+@media (max-width: 720px) {
+  .text-workspace.is-expanded .editable-text,
+  .text-workspace.is-expanded .reader {
+    min-height: 62vh;
+  }
+}

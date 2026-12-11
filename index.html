@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Read real Hebrew, save new words, and revisit them using a vocabulary calendar." />
+  <title>Hebrew Reader</title>
+  <script>
+    // Apply the stored appearance before CSS paints to avoid flashing the wrong theme.
+    try {
+      const saved = JSON.parse(localStorage.getItem("hebrewReaderSettings") || "{}");
+      document.documentElement.dataset.theme = saved.theme === "dark" ? "dark" : "light";
+    } catch {
+      document.documentElement.dataset.theme = "light";
+    }
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Pinned to an exact version; the integrity hash makes the browser refuse a changed file. -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" integrity="sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F" crossorigin="anonymous" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#mainContent">Skip to content</a>
+  <div class="workspace-layout">
+    <aside class="workspace-sidebar">
+      <div class="brand-block">
+        <span>Hebrew<br />Reader</span>
+      </div>
+      <nav class="sidebar-navigation" aria-label="Main">
+        <button id="navRead" data-nav="read" class="sidebar-link is-active" aria-current="page" type="button">Read</button>
+        <button id="navSaved" data-nav="saved" class="sidebar-link" type="button">Saved Words</button>
+        <button id="navTexts" data-nav="texts" class="sidebar-link" type="button">Saved Texts</button>
+        <button id="navCalendar" data-nav="calendar" class="sidebar-link" type="button">Calendar</button>
+        <button id="openSettingsButton" class="sidebar-link" type="button">Settings</button>
+      </nav>
+    </aside>
+
+    <main class="app-shell workspace-main" id="mainContent">
+      <div class="workspace-topbar">
+        <div class="session-timer" aria-label="Time spent on this page">
+          <span aria-hidden="true" class="clock-symbol">◷</span>
+          <div><time id="sessionTimer" datetime="PT0S">00:00:00</time><span class="session-timer-label">Reading session</span></div>
+        </div>
+        <button
+          id="themeToggle"
+          class="theme-toggle"
+          type="button"
+          aria-pressed="false"
+          aria-label="Switch to dark mode"
+          title="Dark mode"
+        ><span class="theme-toggle-icon" aria-hidden="true">☀</span></button>
+      </div>
+
+      <div class="page-view" data-page="read" id="readView">
+        <header class="page-heading read-heading">
+          <div class="page-heading-text"><div><h1 tabindex="0" data-hint="Paste a text or upload a page, then tap any word to translate and save it.">Read</h1></div>
+          </div>
+        </header>
+        <div class="read-inputs">
+          <section class="card upload-card">
+      <div class="section-title-row">
+        <div>
+          <h2>Upload a page</h2>
+        </div>
+      </div>
+
+      <p class="upload-intro">Add an image of a Hebrew page to recognize its text.</p>
+      <label class="upload-zone" for="imageInput">
+        <span class="upload-icon" aria-hidden="true">↥</span>
+        <span class="upload-title">Choose a file</span>
+      </label>
+      <p class="upload-help">JPG, PNG or WEBP</p>
+      <input id="imageInput" type="file" accept="image/*" />
+
+      <div id="imageWorkspace" class="image-workspace hidden">
+        <div id="imagePreviewFrame" class="image-preview-frame">
+          <img
+            id="imagePreview"
+            class="image-preview"
+            alt="Uploaded page preview"
+            draggable="false"
+          />
+          <div id="cropSelection" class="crop-selection hidden" aria-hidden="true"></div>
+        </div>
+
+        <div class="image-choice-actions">
+          <button id="recognizeButton" type="button" disabled>Recognize text</button>
+          <button id="cropImageButton" type="button" class="secondary">Crop</button>
+          <button id="useFullImageButton" type="button" class="secondary">Undo crop</button>
+          <button id="clearButton" type="button" class="secondary clear-image-button">Remove</button>
+        </div>
+
+        <div id="cropControls" class="crop-controls hidden">
+          <p>Drag across the image to select the area you want to recognize.</p>
+          <div class="actions">
+            <button id="applyCropButton" type="button" disabled>Apply crop</button>
+            <button id="resetCropButton" type="button" class="secondary">Reset</button>
+            <button id="cancelCropButton" type="button" class="secondary">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="ocrStatus" class="status" aria-live="polite"></div>
+      <progress id="ocrProgress" class="hidden" max="1" value="0" aria-label="Text recognition progress"></progress>
+    </section>
+          <section class="card paste-card" aria-labelledby="pasteTitle">
+            <div class="section-title-row"><div><h2 id="pasteTitle">Paste text</h2></div></div>
+            <p>Paste Hebrew text from any source.</p>
+            <textarea id="pasteText" dir="rtl" lang="he" placeholder="הדבק כאן טקסט בעברית..." aria-label="Paste Hebrew text"></textarea>
+            <button id="loadPasteButton" type="button">Load text →</button>
+          </section>
+        </div>
+        <section class="card reader-card">
+      <div class="section-heading">
+        <div class="section-copy">
+          <div class="section-title-row">
+            <div>
+              <h2>Reading</h2>
+            </div>
+            <button id="closeReadingButton" type="button" class="secondary hidden">✕ Close</button>
+          </div>
+          <p>Edit your text, then click any word to see translations and save it.</p>
+        </div>
+
+        <div class="speech-controls">
+          <label for="voiceSelect">Voice</label>
+          <select id="voiceSelect" class="voice-select">
+            <option value="">Loading Hebrew voices...</option>
+          </select>
+
+          <label for="speechRate">Speed</label>
+          <select id="speechRate">
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2×</option>
+          </select>
+          <button id="speakButton" type="button" disabled>Read</button>
+          <button id="resumeButton" type="button" class="secondary" disabled>Resume</button>
+          <button id="stopButton" type="button" class="secondary" disabled>Stop</button>
+        </div>
+      </div>
+
+      <div id="textWorkspace" class="text-workspace">
+        <textarea
+          id="editableText"
+          class="editable-text"
+          dir="rtl"
+          lang="he"
+          placeholder="Recognized Hebrew text will appear here. You can also type or correct the text manually."
+        ></textarea>
+
+        <div id="reader" class="reader hidden" dir="rtl" lang="he"></div>
+      </div>
+
+      <div class="text-workspace-actions">
+        <button id="renderButton" type="button" class="hidden">
+          Tap to translate
+        </button>
+        <button id="resizeTextButton" type="button" class="secondary">
+          Full screen
+        </button>
+      </div>
+    </section>
+        <aside id="wordPanel" class="card word-panel hidden">
+      <div class="word-panel-header">
+        <div>
+          <p class="eyebrow">Selected word</p>
+          <strong id="selectedWord" class="selected-word" dir="rtl" lang="he"></strong>
+        </div>
+
+        <button
+          id="closeWordPanelButton"
+          type="button"
+          class="icon-button"
+          aria-label="Close word panel"
+          title="Close"
+        >
+          ×
+        </button>
+      </div>
+
+      <div class="selected-word-actions">
+        <button id="speakWordButton" type="button">Speak word</button>
+        <button id="rememberWordButton" type="button" class="remember-button" disabled>
+          Remember word
+        </button>
+      </div>
+      <p id="translationStatus" class="status" aria-live="polite"></p>
+
+      <section id="wordStructureSection" class="word-structure-section hidden">
+        <div class="translation-heading">
+          <div>
+            <h3>Possible word structure</h3>
+            <p class="section-help">Automated Hebrew segmentation. It may contain errors.</p>
+          </div>
+        </div>
+        <div id="wordStructureParts" class="word-structure-parts"></div>
+      </section>
+
+      <section class="translation-section word-translation-section">
+        <div class="translation-heading">
+          <h3>Word translation</h3>
+          <button id="translateWordButton" type="button">Retry translation</button>
+        </div>
+
+        <div class="translation-grid">
+          <div class="translation-item accent-pink" data-language="uk">
+            <span class="translation-label">Ukrainian</span>
+            <span id="wordTranslationUk" class="translation-value" dir="ltr" lang="uk">—</span>
+          </div>
+          <div class="translation-item accent-cyan" data-language="en">
+            <span class="translation-label">English</span>
+            <span id="wordTranslationEn" class="translation-value" dir="ltr" lang="en">—</span>
+          </div>
+          <div class="translation-item accent-yellow" data-language="ru">
+            <span class="translation-label">Russian</span>
+            <span id="wordTranslationRu" class="translation-value" dir="ltr" lang="ru">—</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="translation-section">
+        <div class="translation-heading">
+          <div>
+            <h3>Sentence translation</h3>
+            <p id="selectedSentence" class="selected-sentence" dir="rtl" lang="he"></p>
+          </div>
+
+          <div class="inline-actions">
+            <button id="speakSentenceButton" type="button" class="secondary">Speak sentence</button>
+            <button id="translateSentenceButton" type="button">Translate sentence</button>
+          </div>
+        </div>
+
+        <div class="translation-grid">
+          <div class="translation-item accent-pink" data-language="uk">
+            <span class="translation-label">Ukrainian</span>
+            <span id="sentenceTranslationUk" class="translation-value" dir="ltr" lang="uk">—</span>
+          </div>
+          <div class="translation-item accent-cyan" data-language="en">
+            <span class="translation-label">English</span>
+            <span id="sentenceTranslationEn" class="translation-value" dir="ltr" lang="en">—</span>
+          </div>
+          <div class="translation-item accent-yellow" data-language="ru">
+            <span class="translation-label">Russian</span>
+            <span id="sentenceTranslationRu" class="translation-value" dir="ltr" lang="ru">—</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="reference-section">
+        <div class="translation-heading">
+          <div>
+            <h3>Reverso Context</h3>
+            <p class="section-help">Open this word on the Reverso Context website.</p>
+          </div>
+
+          <a
+            id="reversoLink"
+            class="context-button"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Open in Reverso
+          </a>
+        </div>
+      </section>
+
+    </aside>
+      </div>
+
+      <section class="page-view hidden" data-page="saved" id="savedWordsView" aria-labelledby="savedTitle">
+        <header class="page-heading">
+          <div class="page-heading-text"><div><h1 id="savedTitle" tabindex="0" data-hint="Your vocabulary from the Hebrew texts you’ve read.">Saved Words</h1></div>
+          </div>
+        </header>
+        <div class="vocab-toolbar">
+          <label class="vocab-search-label"><span aria-hidden="true">⌕</span><input id="savedSearch" type="search" placeholder="Search your saved words…" aria-label="Search saved words" /></label>
+          <label class="toolbar-field">Sort by <select id="savedSort"><option value="newest">Date added (newest)</option><option value="oldest">Date added (oldest)</option></select></label>
+          <label class="toolbar-field">Show <select id="savedFilter"><option value="all">All words</option><option value="due">Due to review</option><option value="learning">New &amp; learning</option></select></label>
+          <button id="studySavedButton" type="button" disabled>Study saved words</button>
+        </div>
+        <div class="vocab-subtoolbar"><span id="savedWordsCount">0 words saved</span><button id="savedCalendarButton" type="button" class="text-button">View as calendar →</button></div>
+        <p id="savedWordsStatus" class="status" role="status" aria-live="polite"></p>
+        <div id="savedWordsGroups" class="vocab-groups"></div>
+      </section>
+
+      <section class="page-view hidden" data-page="texts" id="savedTextsView" aria-labelledby="textsTitle">
+        <header class="page-heading">
+          <div class="page-heading-text">
+            <div><h1 id="textsTitle" tabindex="0" data-hint="Texts you read in this session, and the ones you keep for later.">Saved Texts</h1></div>
+          </div>
+        </header>
+        <p id="savedTextsStatus" class="status" role="status" aria-live="polite"></p>
+        <h2 class="texts-group-title">This session</h2>
+        <div id="sessionTextsList" class="texts-list"></div>
+        <h2 class="texts-group-title">Saved</h2>
+        <div id="savedTextsList" class="texts-list"></div>
+      </section>
+
+      <section class="page-view hidden" data-page="calendar" id="calendarView" aria-labelledby="calendarPageTitle">
+        <header class="page-heading"><div class="page-heading-text"><div><h1 id="calendarPageTitle" tabindex="0" data-hint="See when you saved new words and revisit them anytime.">Word Calendar</h1></div>
+        </div></header>
+        <p id="calendarStatus" class="status" role="status" aria-live="polite"></p>
+        <div class="calendar-layout">
+          <div class="card calendar-panel">
+            <header class="calendar-controls">
+              <div class="month-navigation">
+                <button id="calendarPrevious" class="secondary calendar-arrow" type="button" aria-label="Previous month">‹</button>
+                <h2 id="calendarTitle">Month</h2>
+                <button id="calendarNext" class="secondary calendar-arrow" type="button" aria-label="Next month">›</button>
+              </div>
+              <button id="calendarToday" class="secondary" type="button">Today</button>
+            </header>
+            <div id="calendarGrid" class="calendar-grid" aria-label="Saved word calendar"></div>
+          </div>
+          <aside class="calendar-insights" aria-label="Monthly summary">
+            <div class="card calendar-summary"><h2>This month</h2>
+              <div><strong id="calendarMonthlyWords">0</strong><span>Words added this month</span></div>
+              <div><strong id="calendarPeak">0 words</strong><span>Most words in a day</span></div>
+              <div><strong id="calendarActiveDays">0</strong><span>Days with new words</span></div>
+              <p>Select a date to open its word list and study those words.</p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="page-view hidden" data-page="day" id="dayView" aria-labelledby="dayWordsTitle">
+        <button id="dayBack" class="text-button back-link" type="button">← Back to Calendar</button>
+        <header class="page-heading page-heading-day"><div class="page-heading-text"><div><h1 id="dayWordsTitle">Words added on this day</h1><p id="dayWordsSubtitle"></p></div>
+        </div></header>
+        <div class="card day-toolbar"><span aria-hidden="true">▦</span><strong id="dayToolbarDate">Selected date</strong>
+          <button id="studyDayButton" type="button">Study these words →</button>
+        </div>
+        <div id="dayWordsList" class="vocab-group-list day-words-list"></div>
+      </section>
+
+      <section class="page-view hidden" data-page="study" id="studyView" aria-labelledby="studyTitle">
+        <header class="page-heading"><div class="page-heading-text"><div><h1 id="studyTitle" tabindex="0" data-hint="Recall the meaning before revealing the translations.">Study saved words</h1></div>
+        </div></header>
+        <div class="study-header"><button id="studyBack" type="button" class="text-button">← Back to words</button><span id="studySource"></span></div>
+        <p id="studyStatus" class="status" role="status" aria-live="polite"></p>
+        <p id="studyComplete" class="study-complete hidden" aria-live="polite"></p>
+        <div id="studyCard" class="card study-card hidden">
+          <div class="study-card-top">
+            <button id="studyPrevious" class="secondary study-arrow" type="button" aria-label="Previous word">‹</button>
+            <div class="study-counter"><span id="studyProgressLabel">1 of 1</span><progress id="studyProgress" max="100" value="0" aria-label="Study progress"></progress></div>
+            <button id="studyNext" class="secondary study-arrow" type="button" aria-label="Next word (skip)">›</button>
+          </div>
+          <div class="study-prompt">
+            <div class="study-big-word"><strong id="studyWord" dir="rtl" lang="he"></strong><button id="studyListenWord" class="secondary study-sound" type="button" aria-label="Listen to word">♪</button></div>
+            <p id="studySentence" dir="rtl" lang="he"></p>
+            <button id="studyListenSentence" type="button" class="text-button">Listen to sentence</button>
+          </div>
+          <button id="studyReveal" type="button" class="study-reveal">Reveal answer</button>
+          <div id="studyAnswer" class="study-answer hidden" aria-label="Translations"><div class="study-answer-symbol" aria-hidden="true">▤</div><div id="studyTranslations" class="study-translations"></div></div>
+          <div id="studyRatingButtons" class="study-ratings hidden" aria-label="How well did you remember?">
+            <button type="button" data-rating="again" class="rating-again"><span aria-hidden="true">☹</span>Again</button>
+            <button type="button" data-rating="hard" class="rating-hard"><span aria-hidden="true">◑</span>Hard</button>
+            <button type="button" data-rating="good" class="rating-good"><span aria-hidden="true">☺</span>Good</button>
+            <button type="button" data-rating="easy" class="rating-easy"><span aria-hidden="true">☻</span>Easy</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div id="settingsBackdrop" class="settings-backdrop hidden" aria-hidden="true">
+    <section
+      id="settingsModal"
+      class="settings-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="settingsTitle"
+    >
+      <div class="settings-header">
+        <div>
+          <p class="eyebrow">Preferences</p>
+          <h2 id="settingsTitle">Settings</h2>
+        </div>
+        <button
+          id="closeSettingsButton"
+          type="button"
+          class="icon-button"
+          aria-label="Close settings"
+          title="Close"
+        >×</button>
+      </div>
+
+      <fieldset class="appearance-settings">
+        <legend>Appearance</legend>
+        <div class="appearance-options">
+          <label><input type="radio" name="appearance" value="light" checked /><span aria-hidden="true">☀</span> Light</label>
+          <label><input type="radio" name="appearance" value="dark" /><span aria-hidden="true">☾</span> Dark</label>
+        </div>
+      </fieldset>
+
+      <div class="settings-grid">
+        <label class="settings-field">
+          <span>Translation model</span>
+          <select id="settingsTranslationProvider">
+            <option value="google-nmt">Google NMT</option>
+            <option value="mymemory">MyMemory</option>
+          </select>
+        </label>
+
+        <label class="settings-field">
+          <span>Text recognition</span>
+          <select id="settingsOcrEngine">
+            <option value="tesseract">Local Tesseract</option>
+            <option value="google-vision">Google Vision</option>
+          </select>
+        </label>
+
+        <label class="settings-field">
+          <span>Voice</span>
+          <select id="settingsVoiceSelect">
+            <option value="">Loading Hebrew voices...</option>
+          </select>
+        </label>
+      </div>
+
+      <fieldset class="language-settings">
+        <legend>Translation languages</legend>
+        <p>Choose 1 to 3 languages.</p>
+        <label>
+          <input type="checkbox" name="translationLanguage" value="uk" />
+          Ukrainian
+        </label>
+        <label>
+          <input type="checkbox" name="translationLanguage" value="en" />
+          English
+        </label>
+        <label>
+          <input type="checkbox" name="translationLanguage" value="ru" />
+          Russian
+        </label>
+      </fieldset>
+
+      <div class="settings-actions">
+        <button id="saveSettingsButton" type="button" disabled>Save</button>
+      </div>
+    </section>
+  </div>
+
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

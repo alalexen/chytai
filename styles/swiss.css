@@ -1,0 +1,159 @@
+/* Swiss theme layer on top of calm.css.
+   Black and white, one signal accent, square corners, grid rules and numbered sections.
+   calm.css keeps the layout; this file only changes tokens, shapes and type. */
+
+:root {
+  --c-page: #ececea;
+  --c-surface: #f7f7f5;
+  --c-sidebar: #f7f7f5;
+  --c-raised: #ffffff;
+  --c-text: #111111;
+  --c-muted: #5f5f5c;
+  --c-line: #d6d6d2;
+  --c-line-soft: #e6e6e2;
+  --c-rule: #111111;
+  --c-accent: #111111;
+  --c-accent-hover: #333333;
+  --c-on-accent: #ffffff;
+  --c-signal: #e4572e;
+  --c-signal-text: #b83d18; /* darker signal for small text: 4.6:1 or better on the light surfaces */
+  --c-hover: rgba(17, 17, 17, .05);
+  --c-word: #fde3da;
+  --c-danger: #c23b1e;
+  --c-warning: #8a6100;
+  --c-backdrop: rgba(17, 17, 17, .5);
+  --font-ui: "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  --font-hebrew: "Arial Hebrew", "SF Hebrew", "Noto Sans Hebrew", system-ui, Arial, sans-serif;
+}
+
+html[data-theme="dark"] {
+  --c-page: #0b0b0b;
+  --c-surface: #141414;
+  --c-sidebar: #141414;
+  --c-raised: #1b1b1b;
+  --c-text: #ededea;
+  --c-muted: #9a9a96;
+  --c-line: #2e2e2e;
+  --c-line-soft: #242424;
+  --c-rule: #ededea;
+  --c-accent: #ededea;
+  --c-accent-hover: #ffffff;
+  --c-on-accent: #111111;
+  --c-signal: #ff6b45;
+  --c-signal-text: #ff6b45;
+  --c-hover: rgba(255, 255, 255, .06);
+  --c-word: #4a2419;
+  --c-danger: #ff7a5c;
+  --c-warning: #e0b04a;
+  --c-backdrop: rgba(0, 0, 0, .6);
+}
+
+/* Square geometry everywhere. */
+.workspace-layout, .card, button, .context-button, input, select, textarea,
+.upload-zone, .read-inputs label.upload-zone, .reader-card .editable-text, .reader-card .reader,
+.translation-item, .vocab-date-group, .vocab-search-label, .calendar-day, .day-words-list,
+.settings-modal, .word-structure-part, .crop-controls, .image-preview, .appearance-options label,
+.workspace-sidebar .sidebar-link, .speech-controls select, .settings-modal select { border-radius: 0; }
+.theme-toggle { border-radius: 50%; }
+
+/* Shell: the sidebar is separated by a hard black rule. */
+.workspace-layout { border: 0; }
+.workspace-sidebar { border-right: 1px solid var(--c-rule); }
+.brand-block span { font-size: 15px; font-weight: 700; letter-spacing: -.01em; text-transform: uppercase; }
+
+/* Numbered navigation replaces icons. */
+.sidebar-navigation { counter-reset: nav; gap: 0; }
+.workspace-sidebar .sidebar-link { counter-increment: nav; gap: 10px; min-height: 40px; padding: 9px 10px; border: 0; border-bottom: 1px solid var(--c-line-soft); color: var(--c-muted); }
+.workspace-sidebar .sidebar-link::before { content: counter(nav, decimal-leading-zero); font: 500 11px/1 var(--font-ui); font-variant-numeric: tabular-nums; color: var(--c-muted); }
+.workspace-sidebar .sidebar-link:hover:not(:disabled) { background: transparent; color: var(--c-text); }
+.workspace-sidebar .sidebar-link.is-active { background: transparent; border-color: var(--c-line-soft); color: var(--c-text); font-weight: 500; }
+.workspace-sidebar .sidebar-link.is-active::before { color: var(--c-signal-text); }
+
+/* Big, tight headings with a rule underneath and a signal full stop. */
+.page-heading { padding-bottom: 14px; border-bottom: 2px solid var(--c-rule); }
+.page-heading h1 { font: 500 clamp(40px, 4.6vw, 64px)/1 var(--font-ui); letter-spacing: -.035em; }
+.page-heading h1:not([lang='he'])::after { content: "."; color: var(--c-signal); }
+.page-heading h1[lang='he'] { font: 500 clamp(40px, 4.6vw, 60px)/1.1 var(--font-hebrew); letter-spacing: 0; }
+.card h2, .card h3, .section-title-row h2 { font-weight: 500; letter-spacing: -.01em; }
+.eyebrow, .translation-label, .calendar-weekday { text-transform: uppercase; letter-spacing: .08em; font-size: 11px; }
+
+/* Cards are flat panels without their own frame; the page heading rule is the only divider. */
+.card { border: 0; background: transparent; padding-left: 0; padding-right: 0; }
+.read-inputs { gap: 28px; }
+.read-inputs > .card { padding-left: 0; padding-right: 0; }
+.reader-card { padding-left: 0; padding-right: 0; }
+.reader-card .editable-text, .reader-card .reader { border: 0; border-inline-start: 3px solid var(--c-signal); background: var(--c-raised); }
+.word-panel { background: transparent; }
+.translation-item { border: 0; border-top: 1px solid var(--c-line); background: transparent; padding-left: 0; }
+
+/* Studied words get the signal color. */
+.word-token:hover, .word-token:focus, .word-token:focus-visible { color: var(--c-text); background: var(--c-word); box-shadow: inset 0 -2px 0 var(--c-signal); }
+.prefix-part { color: var(--c-signal-text); background: transparent; }
+
+/* Buttons: black slabs for primary actions, outline for the rest. */
+button, .context-button { border-color: var(--c-rule); }
+button.secondary, .icon-button { border-color: var(--c-rule); }
+.text-button, .back-link { color: var(--c-text); text-decoration: underline; text-decoration-color: var(--c-signal); text-underline-offset: 4px; }
+
+/* Calendar: a true grid with hairlines. */
+.calendar-grid { gap: 0; border-top: 1px solid var(--c-rule); border-left: 1px solid var(--c-line); }
+.calendar-day { border: 0; border-right: 1px solid var(--c-line); border-bottom: 1px solid var(--c-line); background: transparent; align-items: flex-start; padding: 8px; }
+.calendar-day.has-words, .calendar-day.is-busy { background: transparent; }
+.calendar-day.has-words .calendar-day-count, .calendar-day.is-busy .calendar-day-count { color: var(--c-signal-text); }
+.calendar-day.is-today { box-shadow: inset 0 3px 0 var(--c-signal); }
+.calendar-day[aria-pressed='true'] { background: var(--c-accent); color: var(--c-on-accent); }
+.calendar-summary strong { font-size: 32px; letter-spacing: -.03em; }
+/* Only days with words show a count; empty days stay blank. */
+.calendar-day:not(.has-words):not(.is-busy) .calendar-day-count { visibility: hidden; }
+.calendar-day.is-today { border-color: var(--c-line); }
+/* Month navigation and Today are light controls, not boxed buttons. */
+.calendar-arrow, .calendar-controls button { border-color: transparent; }
+.calendar-arrow:hover:not(:disabled), .calendar-controls button:hover:not(:disabled) { border-color: var(--c-line); background: transparent; }
+.calendar-controls { margin-bottom: 12px; }
+
+/* Saved words: ruled list. */
+/* Dates are quiet labels, not framed sections; only hairlines separate words. */
+.vocab-date-group { margin: 0 0 32px; border: 0; background: transparent; }
+.vocab-group-heading { padding: 0 0 6px; border: 0; background: transparent; }
+.vocab-group-heading h2 { font: 500 12px/1.3 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--c-muted); }
+.vocab-group-heading > span { font-size: 12px; }
+.vocab-row { padding: 0; border-bottom: 1px solid var(--c-line-soft); }
+.vocab-row:last-child { border-bottom: 0; }
+.vocab-row-main { min-height: 64px; padding: 10px 0; }
+.vocab-check { opacity: .45; }
+.vocab-row:hover .vocab-check, .vocab-check:checked, .vocab-check:focus-visible { opacity: 1; }
+.vocab-hebrew { font-size: 22px; line-height: 1.3; }
+.vocab-context, .vocab-sentence { max-width: 46ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Open is a quiet text action, not a boxed button. */
+.vocab-row .vocab-open { min-height: 0; padding: 4px 2px; border: 0; background: transparent; color: var(--c-text); text-decoration: underline; text-decoration-color: var(--c-signal); text-underline-offset: 4px; font-weight: 500; }
+.vocab-row .vocab-open:hover:not(:disabled) { background: transparent; color: var(--c-signal-text); }
+.vocab-subtoolbar { padding-bottom: 20px; }
+.vocab-search-label { border: 0; border-bottom: 1px solid var(--c-rule); background: transparent; }
+
+/* Study: progress in signal color, ratings as a strict row. */
+progress { accent-color: var(--c-signal); }
+progress::-webkit-progress-bar { border-radius: 0; }
+progress::-webkit-progress-value { background: var(--c-signal); border-radius: 0; }
+.study-ratings { gap: 0; }
+.study-ratings button + button { border-left: 0; }
+
+.settings-modal { border: 1px solid var(--c-line); }
+
+/* Day view: the heading already names the date, and the list needs no frame. */
+.day-toolbar strong { display: none; }
+.day-toolbar { margin-bottom: 8px; }
+.day-words-list { border: 0; }
+
+/* Study: arrows and the sound icon are light controls around the word. */
+.study-card .study-arrow, .study-card .study-sound { border-color: transparent; }
+.study-card .study-arrow:hover:not(:disabled), .study-card .study-sound:hover:not(:disabled) { border-color: var(--c-line); background: transparent; }
+/* Answer and ratings sit in a centered column under the word, not across the full width. */
+.study-answer, .study-ratings { max-width: 560px; margin-left: auto; margin-right: auto; }
+.study-translation-row { justify-content: flex-start; gap: 24px; padding: 8px 0; }
+.study-ratings button, .study-ratings .rating-again, .study-ratings .rating-hard, .study-ratings .rating-good { border-color: var(--c-line); }
+.study-ratings .rating-easy { border-color: var(--c-accent); }
+
+/* Expanded saved word: label column and value, same rhythm as the word panel. */
+.vocab-translations { display: grid; gap: 0; margin: 4px 0 12px; }
+.vocab-translation { display: flex; align-items: baseline; gap: 24px; padding: 6px 0; background: transparent; border-radius: 0; }
+.vocab-delete { min-height: 32px; padding: 4px 12px; font-size: 13px; color: var(--c-muted); border-color: var(--c-line); }
