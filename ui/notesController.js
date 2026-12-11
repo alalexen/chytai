@@ -22,6 +22,14 @@ function readSelection(elements) {
   return { text: collapseWhitespace(selection.toString()), rect: range.getBoundingClientRect() };
 }
 
+/** Puts a floating element just below a rectangle (above it when there is no room), inside the window. */
+function placeNear(element, rect) {
+  const below = rect.bottom + MARGIN;
+  const top = below + element.offsetHeight > window.innerHeight ? Math.max(MARGIN, rect.top - element.offsetHeight - MARGIN) : below;
+  element.style.top = `${top}px`;
+  element.style.left = `${Math.min(Math.max(MARGIN, rect.left), window.innerWidth - element.offsetWidth - MARGIN)}px`;
+}
+
 /**
  * Notes: passages selected while reading. A floating button appears next to a selection
  * and saves it; the Notes page lists, renames, reopens and deletes them.
@@ -35,13 +43,7 @@ export function createNotesController({ elements, getSourceTitle, openText }) {
     const selection = readSelection(elements);
     elements.saveNoteButton.classList.toggle("hidden", !selection?.text);
     if (!selection?.text) return;
-    const { rect } = selection;
-    const width = elements.saveNoteButton.offsetWidth;
-    const height = elements.saveNoteButton.offsetHeight;
-    const below = rect.bottom + MARGIN;
-    const top = below + height > window.innerHeight ? Math.max(MARGIN, rect.top - height - MARGIN) : below;
-    elements.saveNoteButton.style.top = `${top}px`;
-    elements.saveNoteButton.style.left = `${Math.min(Math.max(MARGIN, rect.left), window.innerWidth - width - MARGIN)}px`;
+    placeNear(elements.saveNoteButton, selection.rect);
   }
 
   /** Briefly shows the result on the button itself. */
@@ -118,14 +120,22 @@ export function createNotesController({ elements, getSourceTitle, openText }) {
     return end > start + lead ? { start: start + lead, end } : null;
   }
 
+  /** The note passage that holds the current highlight, with the highlighted range; null if none. */
+  function highlightedNote() {
+    const selection = window.getSelection();
+    if (!selection?.rangeCount || selection.isCollapsed) return null;
+    const container = selection.getRangeAt(0).commonAncestorContainer;
+    const body = (container.nodeType === Node.ELEMENT_NODE ? container : container.parentElement)?.closest(".note-body");
+    const note = body?.offsetParent && notes.find((item) => String(item.id) === body.dataset.noteId);
+    const range = note && selectedRange(body);
+    return range ? { note, body, range } : null;
+  }
+
   /** Underlines the highlighted words in a colour, or clears underlines there when `color` is null. */
-  async function markSelection(note, body, color) {
-    const range = selectedRange(body);
-    if (!range) {
-      elements.notesStatus.textContent = "Highlight some words in the note first, then pick a colour.";
-      return;
-    }
-    elements.notesStatus.textContent = "";
+  async function markHighlighted(color) {
+    const found = highlightedNote();
+    if (!found) return;
+    const { note, body, range } = found;
     try {
       note.marks = (await updateNote(note.id, { marks: applyMark(note.marks, range.start, range.end, color) })).marks;
       fillBody(body, note);
@@ -136,19 +146,28 @@ export function createNotesController({ elements, getSourceTitle, openText }) {
     }
   }
 
-  /** Colour buttons that underline the highlighted words, and one that removes underlines. */
-  function markTools(note, body) {
-    const tools = node("div", "mark-tools");
-    tools.append(node("small", "", "Underline selection"));
-    for (const color of MARK_COLORS) {
-      const swatch = button(`mark-swatch mark-${color}`, "", () => markSelection(note, body, color));
-      swatch.title = `Underline in ${color}`;
-      tools.append(swatch);
-    }
-    tools.append(button("text-button", "Clear", () => markSelection(note, body, null)));
-    // Pressing a button must not clear the highlighted words it is about to use.
-    tools.addEventListener("mousedown", (event) => event.preventDefault());
-    return tools;
+  /** The floating colour bar shown while words in a note are highlighted. */
+  const markToolbar = node("div", "mark-toolbar hidden");
+  const clearMarkButton = button("text-button", "Remove underline", () => markHighlighted(null));
+  markToolbar.append(node("small", "", "Underline"));
+  for (const color of MARK_COLORS) {
+    const swatch = button(`mark-swatch mark-${color}`, "", () => markHighlighted(color));
+    swatch.title = `Underline in ${color}`;
+    markToolbar.append(swatch);
+  }
+  markToolbar.append(clearMarkButton);
+  // Pressing the bar must not clear the highlight it is about to use.
+  markToolbar.addEventListener("mousedown", (event) => event.preventDefault());
+  document.body.append(markToolbar);
+
+  /** Shows the colour bar by the highlighted words of a note (with "Remove" only where an underline is). */
+  function updateMarkToolbar() {
+    const found = highlightedNote();
+    markToolbar.classList.toggle("hidden", !found);
+    if (!found) return;
+    const { note, range } = found;
+    clearMarkButton.classList.toggle("hidden", !note.marks.some((mark) => mark.start < range.end && mark.end > range.start));
+    placeNear(markToolbar, window.getSelection().getRangeAt(0).getBoundingClientRect());
   }
 
   /** One note: its name, when it was added and from which text, the passage, actions. */
@@ -158,6 +177,7 @@ export function createNotesController({ elements, getSourceTitle, openText }) {
     fillBody(body, note);
     body.lang = "he";
     body.dir = "rtl";
+    body.dataset.noteId = note.id;
     const actions = node("div", "text-actions");
     actions.append(
       button("text-button", "Open in Read", () => openText(note.text)),
@@ -167,7 +187,6 @@ export function createNotesController({ elements, getSourceTitle, openText }) {
     row.append(
       renameableTitle(note.title, (title) => rename(note, title)),
       body,
-      markTools(note, body),
       node("p", "text-meta", `Added ${formatDateTime(note.savedAt)}${source}`),
       actions,
     );
@@ -197,11 +216,15 @@ export function createNotesController({ elements, getSourceTitle, openText }) {
   // A press on the button must not clear the selection it is about to save.
   elements.saveNoteButton.addEventListener("mousedown", (event) => event.preventDefault());
   elements.saveNoteButton.addEventListener("click", addSelection);
-  document.addEventListener("selectionchange", updateButton);
+  const refreshFloatingButtons = () => {
+    updateButton();
+    updateMarkToolbar();
+  };
+  document.addEventListener("selectionchange", refreshFloatingButtons);
   elements.editableText.addEventListener("select", updateButton);
   elements.editableText.addEventListener("blur", updateButton);
-  window.addEventListener("scroll", updateButton, { passive: true, capture: true });
-  window.addEventListener("resize", updateButton);
+  window.addEventListener("scroll", refreshFloatingButtons, { passive: true, capture: true });
+  window.addEventListener("resize", refreshFloatingButtons);
 
   return { load };
 }

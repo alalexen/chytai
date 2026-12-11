@@ -206,14 +206,16 @@ class UserFlowTests(unittest.TestCase):
         expect(self.page.locator("#saveNoteButton")).to_contain_text("Added to Notes")
         self.go("Notes")
         body = self.page.locator(".note-body")
+        expect(self.page.locator(".mark-toolbar")).to_be_hidden()  # shown only while words are highlighted
         self.page.evaluate("getSelection().selectAllChildren(document.querySelector('.note-body'))")
+        expect(self.page.get_by_role("button", name="Remove underline")).to_be_hidden()  # nothing underlined yet
         self.page.get_by_role("button", name="Underline in red").click()
         expect(body.locator(".note-mark.mark-red")).to_have_text("קורא ספר טוב")
         self.page.reload()
         self.go("Notes")
         expect(body.locator(".note-mark.mark-red")).to_have_count(1)
         self.page.evaluate("getSelection().selectAllChildren(document.querySelector('.note-body'))")
-        self.page.get_by_role("button", name="Clear").click()
+        self.page.get_by_role("button", name="Remove underline").click()
         expect(body.locator(".note-mark")).to_have_count(0)
 
     def test_saved_words_can_be_searched_and_deleted(self):
