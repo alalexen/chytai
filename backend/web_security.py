@@ -3,10 +3,32 @@
 from urllib.parse import unquote, urlparse
 
 # Only the web app itself is served; the project root also holds .env, .git and the backend.
-PUBLIC_FILES = {"index.html", "app.js", "styles.css"}
+PUBLIC_FILES = {"index.html", "app.js", "styles.css", "theme-init.js"}
 PUBLIC_DIRS = {"styles", "ui", "services", "utils"}
 PUBLIC_EXTENSIONS = {".html", ".js", ".css", ".webp", ".png", ".svg", ".ico"}
 LOCAL_HOSTNAMES = {"127.0.0.1", "localhost", "::1"}
+
+# What the page may load. Everything is served from this server except Tesseract.js and its
+# language data (jsDelivr, pinned with an integrity hash) and the MyMemory translation fallback.
+CONTENT_SECURITY_POLICY = "; ".join([
+    "default-src 'self'",
+    "script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'",
+    "worker-src 'self' blob:",
+    "connect-src 'self' https://api.mymemory.translated.net https://cdn.jsdelivr.net https://tessdata.projectnaptha.com",
+    "img-src 'self' blob: data:",
+    "media-src 'self' blob:",
+    "style-src 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+])
+SECURITY_HEADERS = {
+    "Content-Security-Policy": CONTENT_SECURITY_POLICY,
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+}
 
 
 def is_public_path(url_path):

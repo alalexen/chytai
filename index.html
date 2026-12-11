@@ -5,15 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Read real Hebrew, save new words, and revisit them using a vocabulary calendar." />
   <title>Hebrew Reader</title>
-  <script>
-    // Apply the stored appearance before CSS paints to avoid flashing the wrong theme.
-    try {
-      const saved = JSON.parse(localStorage.getItem("hebrewReaderSettings") || "{}");
-      document.documentElement.dataset.theme = saved.theme === "dark" ? "dark" : "light";
-    } catch {
-      document.documentElement.dataset.theme = "light";
-    }
-  </script>
+  <script src="theme-init.js"></script>
   <link rel="stylesheet" href="styles.css" />
   <!-- Pinned to an exact version; the integrity hash makes the browser refuse a changed file. -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" integrity="sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F" crossorigin="anonymous" defer></script>

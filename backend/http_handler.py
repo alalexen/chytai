@@ -27,7 +27,13 @@ from .notes import delete_note, list_notes, rename_note, save_note
 from .reading import read_words_by_day, record_pages
 from .stats import get_stats
 from .texts import delete_text, list_texts, rename_text, save_text
-from .web_security import LOCAL_HOSTNAMES, hostname_of, is_public_path, is_record_id
+from .web_security import (
+    LOCAL_HOSTNAMES,
+    SECURITY_HEADERS,
+    hostname_of,
+    is_public_path,
+    is_record_id,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -118,10 +124,12 @@ class HebrewReaderHandler(SimpleHTTPRequestHandler):
         super().send_header(keyword, value)
 
     def end_headers(self):
-        """Revalidate static files on every load so UI edits show up without a hard refresh."""
+        """Add the security headers; static files are revalidated so UI edits show up on reload."""
         if not self._cache_policy_sent:
             self.send_header("Cache-Control", "no-cache")
         self._cache_policy_sent = False
+        for name, value in SECURITY_HEADERS.items():
+            self.send_header(name, value)
         super().end_headers()
 
     def send_db_result(self, label, action, *args):

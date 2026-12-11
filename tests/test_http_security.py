@@ -12,7 +12,7 @@ from backend.web_security import hostname_of, is_public_path, is_record_id
 
 class PublicPathTests(unittest.TestCase):
     def test_web_app_files_are_public(self):
-        for path in ["/", "/index.html", "/app.js", "/styles.css", "/ui/dom.js", "/styles/swiss.css"]:
+        for path in ["/", "/index.html", "/app.js", "/styles.css", "/theme-init.js", "/ui/dom.js", "/styles/swiss.css"]:
             self.assertTrue(is_public_path(path), path)
 
     def test_project_files_are_not_public(self):
@@ -85,6 +85,25 @@ class ServerTests(unittest.TestCase):
     def test_serves_the_app(self):
         status, _ = self.request("GET", "/index.html")
         self.assertEqual(status, 200)
+
+    def test_responses_carry_security_headers(self):
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        connection.request("GET", "/index.html")
+        response = connection.getresponse()
+        response.read()
+        connection.close()
+        policy = response.getheader("Content-Security-Policy")
+        self.assertIn("default-src 'self'", policy)
+        self.assertIn("frame-ancestors 'none'", policy)
+        self.assertNotIn("unsafe-inline", policy)
+        self.assertEqual(response.getheader("X-Content-Type-Options"), "nosniff")
+        self.assertEqual(response.getheader("Referrer-Policy"), "no-referrer")
+
+    def test_index_has_no_inline_script_the_policy_would_block(self):
+        _, body = self.request("GET", "/index.html")
+        import re
+        inline = re.findall(rb"<script(?![^>]*\bsrc=)[^>]*>", body)
+        self.assertEqual(inline, [])
 
     def test_hides_environment_and_source_files(self):
         for path in ["/.env", "/.git/config", "/server.py", "/backend/texts.py", "/scripts/"]:
