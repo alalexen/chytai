@@ -282,7 +282,9 @@
           <label class="toolbar-field">Show <select id="savedFilter"><option value="all">All words</option><option value="due">Due to review</option><option value="learning">New &amp; learning</option></select></label>
           <button id="studySavedButton" type="button" disabled>Study saved words</button>
         </div>
-        <div class="vocab-subtoolbar"><span id="savedWordsCount">0 words saved</span><button id="savedCalendarButton" type="button" class="text-button">View as calendar →</button></div>
+        <div class="vocab-subtoolbar"><span id="savedWordsCount">0 words saved</span>
+          <span class="vocab-selection-actions"><button id="savedSelectAllButton" type="button" class="text-button">Select all</button><button id="savedDeleteSelectedButton" type="button" class="text-button text-delete hidden">Delete selected</button></span>
+          <button id="savedCalendarButton" type="button" class="text-button">View as calendar →</button></div>
         <p id="savedWordsStatus" class="status" role="status" aria-live="polite"></p>
         <div id="savedWordsGroups" class="vocab-groups"></div>
       </section>
@@ -294,7 +296,7 @@
           </div>
         </header>
         <p id="savedTextsStatus" class="status" role="status" aria-live="polite"></p>
-        <h2 class="texts-group-title">This session</h2>
+        <div class="texts-group-header"><h2 class="texts-group-title">This session</h2><button id="clearSessionTextsButton" type="button" class="text-button">Clear all</button></div>
         <div id="sessionTextsList" class="texts-list"></div>
         <h2 class="texts-group-title">Saved</h2>
         <div id="savedTextsList" class="texts-list"></div>

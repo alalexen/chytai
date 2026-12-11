@@ -146,10 +146,23 @@ export function createTextsController({ elements, state, openText }) {
     return row;
   }
 
-  const sessionAction = (item) =>
-    savedByText(item.text)
+  /** Drops texts from this session's list only; stored copies stay in Saved. */
+  function forgetSession(removed) {
+    if (current && removed.includes(current)) current = null;
+    sessionTexts = sessionTexts.filter((item) => !removed.includes(item));
+    storeSessionTexts(sessionTexts);
+    render();
+  }
+
+  const sessionAction = (item) => {
+    const remove = button("text-button text-delete", "Remove", () => forgetSession([item]));
+    const save = savedByText(item.text)
       ? node("span", "text-saved-mark", "✓ Saved")
       : button("secondary text-save", "Save", (event) => { event.target.disabled = true; persist(item); });
+    const group = document.createDocumentFragment();
+    group.append(save, remove);
+    return group;
+  };
 
   const savedAction = (item) => button("text-button text-delete", "Delete", () => remove(item));
 
@@ -174,6 +187,10 @@ export function createTextsController({ elements, state, openText }) {
     }
     render();
   }
+
+  elements.clearSessionTextsButton.addEventListener("click", () => {
+    if (sessionTexts.length && window.confirm("Remove all texts from this session? Saved texts are not affected.")) forgetSession([...sessionTexts]);
+  });
 
   return { currentTitle: () => (current ? titleOf(current) : null), load, render, sentenceTranslated, sentenceTranslations, textShown };
 }

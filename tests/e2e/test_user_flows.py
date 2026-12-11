@@ -178,6 +178,19 @@ class UserFlowTests(unittest.TestCase):
         self.page.fill("#savedSearch", "")
         expect(self.page.locator(".vocab-tile")).to_have_count(1)
 
+    def test_selected_saved_words_are_deleted_together(self):
+        self.post("/api/flashcards", CARD)
+        self.post("/api/flashcards", OTHER_CARD)
+        self.page.reload()
+        self.go("Saved")
+        self.page.locator(".vocab-check").first.check()
+        expect(self.page.locator("#savedDeleteSelectedButton")).to_have_text("Delete selected (1)")
+        self.page.click("#savedSelectAllButton")
+        expect(self.page.locator("#savedDeleteSelectedButton")).to_have_text("Delete selected (2)")
+        self.page.click("#savedDeleteSelectedButton")
+        expect(self.page.locator("#savedWordsStatus")).to_have_text("Words deleted.")
+        expect(self.page.locator(".vocab-tile")).to_have_count(0)
+
     def test_a_day_in_the_calendar_lists_its_words_and_starts_study(self):
         self.post("/api/flashcards", CARD)
         self.page.reload()
@@ -201,6 +214,18 @@ class UserFlowTests(unittest.TestCase):
         self.page.reload()
         self.go("Texts")
         expect(self.page.locator("#savedTextsList .rename-title-text")).to_have_text("My first text")
+
+    def test_session_texts_can_be_removed_one_by_one_or_all_at_once(self):
+        self.read(SENTENCE)
+        self.go("Texts")
+        expect(self.page.locator("#sessionTextsList .text-row")).to_have_count(1)
+        self.page.locator("#sessionTextsList").get_by_role("button", name="Remove").click()
+        expect(self.page.locator("#sessionTextsList .text-row")).to_have_count(0)
+        self.page.reload()
+        self.read(SENTENCE)
+        self.go("Texts")
+        self.page.click("#clearSessionTextsButton")
+        expect(self.page.locator("#sessionTextsList .text-row")).to_have_count(0)
 
     def test_trainer_asks_for_the_missing_word_and_grades_the_answer(self):
         self.post("/api/flashcards", CARD)
