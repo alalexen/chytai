@@ -38,9 +38,9 @@ export function createSaveDraftController({ elements, translationElements, state
       });
       inputs.set(code, input);
 
-      const fromSentence = node("button", "text-button", "From sentence");
+      const fromSentence = node("button", "text-button", "Use selection");
       fromSentence.type = "button";
-      fromSentence.title = "Select a phrase in the sentence translation, then click";
+      fromSentence.title = "Highlight words in the sentence translation below, then click";
       fromSentence.addEventListener("mousedown", (event) => event.preventDefault()); // keep the text selection
       fromSentence.addEventListener("click", () => takeFromSentence(code, input));
 
@@ -57,7 +57,9 @@ export function createSaveDraftController({ elements, translationElements, state
     const source = translationElements.sentence[code];
     const text = selection?.toString().trim();
     if (!text || !selection.anchorNode || !source.contains(selection.anchorNode)) {
-      elements.translationStatus.textContent = "Select a phrase in the sentence translation first.";
+      elements.translationStatus.textContent = source.textContent.trim() === "—"
+        ? "Press Translate sentence first, then highlight the words you need in its translation."
+        : "Highlight the words you need in the sentence translation below with the mouse, then press Use selection.";
       return;
     }
     elements.translationStatus.textContent = "";

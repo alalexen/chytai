@@ -357,8 +357,8 @@ body:has(.text-workspace.is-expanded) #wordPanel { position: fixed; z-index: 61;
 .text-workspace-actions button { min-height: 34px; padding: 6px 14px; font-size: 14px; }
 
 /* A saved word: the Remember button turns into a calm confirmation. */
-.selected-word-actions .remember-button.is-saved { background: transparent; border-color: var(--c-line); color: var(--c-text); }
-.selected-word-actions .remember-button.is-saved:hover:not(:disabled) { background: var(--c-hover); color: var(--c-text); }
+.remember-button.is-saved { background: transparent; border-color: var(--c-line); color: var(--c-text); }
+.remember-button.is-saved:hover:not(:disabled) { background: var(--c-hover); color: var(--c-text); }
 .word-panel #translationStatus { margin: 6px 0 0; font-size: 13px; color: var(--c-danger); }
 
 /* Saved Texts: a quiet hairline list, like Saved Words. */
@@ -516,3 +516,4 @@ body:has(.text-workspace.is-expanded) #wordPanel { position: fixed; z-index: 61;
 .save-draft-row { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 8px; }
 .save-draft-row small { color: var(--c-muted); }
 .save-draft-input { min-width: 0; }
+.save-draft .remember-button { margin-top: 12px; min-height: 34px; padding: 6px 14px; font-size: 13px; }
