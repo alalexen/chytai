@@ -1,7 +1,7 @@
 import { initializeFlashcards } from "./services/flashcardsService.js";
 import { loadSettings } from "./services/settingsService.js";
 import { elements, translationElements } from "./ui/elements.js";
-import { fetchReadWordsByDay, recordReadPage } from "./services/readingService.js";
+import { fetchPagesByDay } from "./services/pagesService.js";
 import { createActivityTracker } from "./ui/activityTracker.js";
 import { createImageController } from "./ui/imageController.js";
 import { createNavigationController } from "./ui/navigationController.js";
@@ -34,7 +34,7 @@ const state = {
   isTextWorkspaceExpanded: false,
   settings: loadSettings(),
   flashcards: [],
-  readWordsByDay: {}, // words on newly read pages per day, for the calendar
+  pagesByDay: {}, // pages read per day (typed in on Progress), for the calendar
   vocabularyReady: false,
 };
 
@@ -62,10 +62,7 @@ const reader = createReaderController({
   state,
   texts,
   wordPanel,
-  onPageShown(page) {
-    activity.addRead(page);
-    recordReadPage(page).catch((error) => console.error("Could not record read page:", error));
-  },
+  onPageShown: (page) => activity.addRead(page),
 });
 const speech = createSpeechController({ elements, state, reader });
 const image = createImageController({ elements, state, reader, onScanned: activity.addScanned });
@@ -89,12 +86,12 @@ const navigation = createNavigationController({
     }
     if (view === "trainer") trainer.show();
     if (view === "calendar") {
-      fetchReadWordsByDay()
+      fetchPagesByDay()
         .then((days) => {
-          state.readWordsByDay = days;
+          state.pagesByDay = days;
           vocabulary.updateCards(state.flashcards);
         })
-        .catch((error) => console.error("Could not load read pages:", error));
+        .catch((error) => console.error("Could not load pages read:", error));
     }
   },
 });

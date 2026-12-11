@@ -1,6 +1,8 @@
 import { button, node } from "./dom.js";
 import { fetchStats } from "../services/activityService.js";
-import { METRICS, dayParts, formatDuration, metricTotal, pagesFromWords } from "../utils/stats.js";
+import { fetchPagesByDay, savePages } from "../services/pagesService.js";
+import { localDayKey, pageCount } from "../utils/savedWords.js";
+import { METRICS, dayParts, formatDuration, metricTotal } from "../utils/stats.js";
 
 const number = (value) => value.toLocaleString("en-US");
 
@@ -12,12 +14,14 @@ function shortDate(isoDate) {
   return new Date(year, month - 1, day).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-/** The Progress page: headline figures and a chart of time, reading, reviews and new words. */
+/** The Progress page: headline figures, a form for the pages read, and a chart of time, reading, reviews and new words. */
 export function createProgressController({ elements }) {
   let stats = null;
   let metric = "time";
   let range = 14;
   let loadId = 0;
+  let pagesByDay = {};
+  let typing = false; // the user is editing the page count: a late load must not overwrite it
 
   /** Builds the four headline figures. */
   function renderTiles() {
@@ -27,7 +31,7 @@ export function createProgressController({ elements }) {
       [
         formatDuration(today.read_seconds + today.study_seconds + today.trainer_seconds),
         "Today",
-        `${pagesFromWords(today.words_read)} pages read · ${today.reviews} reviews`,
+        `${pageCount(today.pages)} read · ${today.reviews} reviews`,
       ],
       [number(today.chars_read), "Characters today", `read · ${number(today.chars_scanned)} scanned`],
       [String(stats.streak), "Day streak", "days in a row with activity"],
@@ -101,14 +105,46 @@ export function createProgressController({ elements }) {
     markSelected(group, selected);
   }
 
+  /** Shows the pages already entered for the chosen day. */
+  function showEnteredPages() {
+    const pages = pagesByDay[elements.pagesDay.value];
+    elements.pagesCount.value = pages ? String(pages) : "";
+    typing = false;
+  }
+
+  /** Stores the typed page count for the chosen day, then refreshes the figures. */
+  async function submitPages(event) {
+    event.preventDefault();
+    const day = elements.pagesDay.value;
+    const pages = Number(elements.pagesCount.value || 0);
+    if (!day || !Number.isInteger(pages) || pages < 0) {
+      elements.pagesStatus.textContent = "Enter a whole number of pages.";
+      return;
+    }
+    elements.savePagesButton.disabled = true;
+    try {
+      await savePages(day, pages);
+      elements.pagesStatus.textContent = pages ? `Saved: ${pageCount(pages)} on this day.` : "Cleared.";
+      typing = false; // show what is stored once the figures reload
+      await load();
+    } catch (error) {
+      console.error("Could not save pages:", error);
+      elements.pagesStatus.textContent = "Could not save. Check the database and try again.";
+    } finally {
+      elements.savePagesButton.disabled = false;
+    }
+  }
+
   /** Fetches fresh figures and draws the page. Called each time the page is opened. */
   async function load() {
     const id = ++loadId;
     elements.progressStatus.textContent = stats ? "" : "Loading…";
     try {
-      const loaded = await fetchStats(Math.max(...RANGES));
+      const [loaded, entered] = await Promise.all([fetchStats(Math.max(...RANGES)), fetchPagesByDay()]);
       if (id !== loadId) return;
       stats = loaded;
+      pagesByDay = entered;
+      if (!typing) showEnteredPages();
       elements.progressStatus.textContent = "";
       renderTiles();
       renderChart();
@@ -119,6 +155,11 @@ export function createProgressController({ elements }) {
     }
   }
 
+  elements.pagesDay.max = localDayKey(new Date());
+  elements.pagesDay.value = elements.pagesDay.max;
+  elements.pagesCount.addEventListener("input", () => { typing = true; });
+  elements.pagesDay.addEventListener("change", showEnteredPages);
+  elements.pagesForm.addEventListener("submit", submitPages);
   fillOptions(
     elements.progressMetrics,
     Object.entries(METRICS).map(([key, config]) => [key, config.label]),

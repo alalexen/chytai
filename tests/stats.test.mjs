@@ -1,14 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { METRICS, countWords, dayParts, formatDuration, metricTotal, pagesFromWords } from "../utils/stats.js";
+import { METRICS, countWords, dayParts, formatDuration, metricTotal } from "../utils/stats.js";
 
-const day = { read_seconds: 600, study_seconds: 120, trainer_seconds: 0, words_read: 500, reviews: 7, new_words: 2 };
+const day = { read_seconds: 600, study_seconds: 120, trainer_seconds: 0, pages: 2, reviews: 7, new_words: 2 };
 
-test("counts words and converts them to pages of 250 words", () => {
+test("counts the words of a text", () => {
   assert.equal(countWords("שלום עולם\n  מה שלומך?"), 4);
   assert.equal(countWords("   "), 0);
-  assert.equal(pagesFromWords(500), 2);
-  assert.equal(pagesFromWords(100), 0.4);
 });
 
 test("formats durations", () => {

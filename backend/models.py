@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
+    Date,
     DateTime,
     Float,
     ForeignKey,
@@ -248,23 +249,10 @@ class Note(Base):
     __table_args__ = (Index("ix_notes_created_at", "created_at"),)
 
 
-class ReadPage(Base):
-    """A reading page (about 250 words) of a text, recorded the first time it was read."""
+class ManualPages(Base):
+    """Pages read on one calendar day, entered by hand."""
 
-    __tablename__ = "read_pages"
+    __tablename__ = "manual_pages"
 
-    id: Mapped[int] = mapped_column(primary_key=True)
-    text_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
-    page_index: Mapped[int] = mapped_column(Integer, nullable=False)
-    words: Mapped[int] = mapped_column(Integer, nullable=False)
-    chars: Mapped[int] = mapped_column(Integer, nullable=False)
-    first_read_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        nullable=False,
-        server_default=func.now(),
-    )
-
-    __table_args__ = (
-        UniqueConstraint("text_sha256", "page_index", name="uq_read_pages_text_page"),
-        Index("ix_read_pages_first_read_at", "first_read_at"),
-    )
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    pages: Mapped[int] = mapped_column(Integer, nullable=False)

@@ -518,3 +518,11 @@ body:has(.text-workspace.is-expanded) #wordPanel { position: fixed; z-index: 61;
 .save-draft-input { min-width: 0; }
 .save-draft .remember-button { margin-top: 12px; min-height: 34px; padding: 6px 14px; font-size: 13px; }
 .use-selection-button { grid-column: 2; justify-self: start; min-height: 0; padding: 2px 0; white-space: nowrap; text-align: start; }
+
+/* Progress: typed-in pages read */
+.pages-form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 16px; margin-bottom: 18px; padding: 14px 18px; }
+.pages-form h2 { flex-basis: 100%; margin: 0; font: 500 14px/1.3 var(--font-ui); }
+.pages-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--c-muted); }
+.pages-form input { min-width: 0; }
+.pages-form input[type="number"] { width: 90px; }
+.pages-form .status { margin: 0; }
