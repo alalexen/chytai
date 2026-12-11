@@ -10,9 +10,20 @@ A local-first web app for studying Hebrew from real text. Paste a text or upload
 - **Read aloud**: sentence-by-sentence speech with a highlight, Stop and Resume; click a word to mark where to continue.
 - **Saved Words**: searchable vocabulary, spaced-repetition Study view, monthly calendar.
 - **Trainer**: short exercises on saved words; "Fill the blank" asks for the missing word of a saved sentence and feeds the review schedule.
-- **Progress**: active time, pages read, reviews and new words per day (chart), streak and retention.
-- **Saved Texts**: texts of the current session with their sentence translations, which can be stored permanently.
+- **Progress**: active time, pages and characters read or scanned, reviews and new words per day (chart), streak and retention.
+- **Notes**: select a passage while reading and save it under a name of your own; the calendar marks the pages read for the first time each day.
+- **Saved Texts**: texts of the current session with their sentence translations, which can be named and stored permanently.
 - Light and dark themes (Swiss style).
+
+## Screenshots
+
+Made with invented demo data by `python scripts/take_screenshots.py` (light and dark versions are in `docs/screenshots/`).
+
+| Reading and word structure | Progress chart |
+| --- | --- |
+| ![Reading a text with the word panel open](docs/screenshots/read-light.png) | ![Progress page with the time chart](docs/screenshots/progress-dark.png) |
+| **Trainer: fill the blank** | **Calendar with newly read pages** |
+| ![Trainer question](docs/screenshots/trainer-light.png) | ![Word calendar](docs/screenshots/calendar-light.png) |
 
 ## Requirements
 
@@ -57,9 +68,20 @@ Restart the app, then pick **Google NMT**, **Google Vision** and a WaveNet voice
 ## Development
 
 ```bash
-python -m unittest discover -s tests -v
-node --test tests/*.mjs
+python -m unittest discover -s tests -v      # unit tests (database and browser tests are skipped)
+node --test tests/*.mjs                       # frontend tests
 ```
+
+Database and browser tests need a throwaway PostgreSQL whose name contains `test` (they empty it) and, for the
+browser tests, `pip install -r requirements-dev.txt && playwright install chromium`:
+
+```bash
+export HEBREW_READER_TEST_DATABASE_URL=postgresql+psycopg://user:password@localhost:5432/hebrew_reader_test
+coverage run --source=backend -m unittest discover -s tests && coverage report   # adds database and end-to-end tests
+```
+
+GitHub Actions runs all of this on every push (backend with coverage, frontend, Chromium end-to-end tests and a
+dependency audit); a tag such as `v1.0.0` creates a release. See [SECURITY.md](SECURITY.md) for the protections and measurements.
 
 ```text
 index.html, app.js, styles.css   app shell and composition root
@@ -69,8 +91,8 @@ backend/                         HTTP routing (http_handler), cloud/model action
                                  rules (web_security), SQLAlchemy models and one module per feature
 migrations/                      Alembic revisions
 requirements.txt, constraints.txt  exact pins of direct dependencies and of the whole tested environment
-scripts/                         setup, database bootstrap, launcher
-tests/                           Python (unittest) and Node (node --test)
+scripts/                         setup, database bootstrap, launcher, screenshot generator
+tests/                           Python unit, database and browser (e2e) tests; Node tests (node --test)
 ```
 
 ## License

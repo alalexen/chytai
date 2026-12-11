@@ -1,0 +1,3 @@
+# Tools for tests only (coverage reports and the browser tests).
+coverage==7.18.0
+playwright==1.66.0

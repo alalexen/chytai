@@ -1,0 +1,21 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create a GitHub release with generated notes and a source archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git archive --format=zip --prefix=hebrew-reader/ -o hebrew-reader-${GITHUB_REF_NAME}.zip HEAD
+          gh release create "$GITHUB_REF_NAME" "hebrew-reader-${GITHUB_REF_NAME}.zip" --generate-notes --title "$GITHUB_REF_NAME"

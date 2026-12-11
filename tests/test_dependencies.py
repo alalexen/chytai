@@ -27,8 +27,9 @@ class DependencyPinTests(unittest.TestCase):
 
     def test_requirements_match_the_constraints(self):
         constraints = read_pins(ROOT / "constraints.txt")
-        for name, version in read_pins(ROOT / "requirements.txt").items():
-            self.assertEqual(constraints.get(name), version, f"{name} differs from constraints.txt")
+        for file in ("requirements.txt", "requirements-dev.txt"):
+            for name, version in read_pins(ROOT / file).items():
+                self.assertEqual(constraints.get(name), version, f"{name} in {file} differs from constraints.txt")
 
 
 if __name__ == "__main__":

@@ -13,9 +13,27 @@ concurrency:
   group: reader-checks-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # A throwaway database that exists only inside the CI job; its name must contain "test".
+  HEBREW_READER_TEST_DATABASE_URL: postgresql+psycopg://postgres:test@localhost:5432/hebrew_reader_test
+
 jobs:
-  tests:
+  backend:
+    name: Backend tests and coverage
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: hebrew_reader_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,18 +41,75 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: constraints.txt
+      - name: Install lean backend test dependencies
+        run: python -m pip install -c constraints.txt SQLAlchemy "psycopg[binary]" python-dotenv alembic -r requirements-dev.txt
+      - name: Check Python syntax
+        run: python -m compileall -q backend scripts tests
+      - name: Run unit and database tests with coverage
+        run: |
+          coverage run --source=backend -m unittest discover -s tests -v
+          coverage report --skip-empty --fail-under=75
+          coverage xml
+      - name: Upload the coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: coverage.xml
+
+  frontend:
+    name: Frontend tests and coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Install lean backend test dependencies
-        run: python -m pip install -c constraints.txt SQLAlchemy "psycopg[binary]" python-dotenv alembic
-      - name: Check Python syntax
-        run: python -m compileall -q backend scripts tests
-      - name: Run backend unit tests
-        run: python -m unittest discover -s tests -v
-      - name: Check frontend JS syntax
+      - name: Check JS syntax
         run: |
           find ui services utils -name "*.js" -print0 | xargs -0 -n1 node --check
-          node --check app.js
-      - name: Run frontend and DOM contract tests
-        run: node --test tests/*.mjs
+          node --check app.js theme-init.js
+      - name: Run frontend and DOM contract tests with coverage
+        run: node --test --experimental-test-coverage tests/*.mjs
+
+  e2e:
+    name: End-to-end tests (Chromium)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: hebrew_reader_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: constraints.txt
+      - name: Install test dependencies and Chromium
+        run: |
+          python -m pip install -c constraints.txt SQLAlchemy "psycopg[binary]" python-dotenv alembic -r requirements-dev.txt
+          python -m playwright install --with-deps chromium
+      - name: Run the browser tests
+        run: python -m unittest tests.e2e.test_user_flows -v
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    # Informational: a new advisory should not block unrelated work, but it must be visible.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pip-audit
+      - run: pip-audit --no-deps --disable-pip -r constraints.txt

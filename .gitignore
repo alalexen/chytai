@@ -20,3 +20,8 @@ node_modules/
 .mypy_cache/
 .ruff_cache/
 *.log
+
+# Test reports
+.coverage
+coverage.xml
+htmlcov/

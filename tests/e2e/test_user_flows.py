@@ -1,0 +1,207 @@
+"""End-to-end tests: a real browser (Playwright) against the real app and a test database.
+
+The app starts inside the test. Google services, the HebPipe model and the public translation
+fallback are replaced by fixed answers, so the tests need no network and no credentials.
+Skipped unless the test database variable is set (see tests/support.py) and Playwright with
+Chromium is installed (`pip install playwright && playwright install chromium`).
+"""
+
+import json
+import threading
+import unittest
+from http.server import ThreadingHTTPServer
+
+from tests import support
+
+try:
+    from playwright.sync_api import expect, sync_playwright
+except ImportError:  # the lean CI job and fresh checkouts do not have it
+    sync_playwright = None
+
+SENTENCE = "אני קורא ספר טוב בבית הגדול."
+CARD = {"word": "ספר", "sentence": SENTENCE, "translations": {"en": "book", "ru": "книга", "uk": "книга"}}
+OTHER_CARD = {"word": "בית", "sentence": "בית גדול שלי.", "translations": {"en": "house", "ru": "дом", "uk": "дім"}}
+
+
+def mymemory(route):
+    route.fulfill(json={"responseStatus": 200, "responseData": {"translatedText": "book"}})
+
+
+def unavailable(route):
+    route.fulfill(status=503, json={"error": "off in tests"})
+
+
+@unittest.skipUnless(support.READY and sync_playwright, support.SKIP_REASON + " and install playwright")
+class UserFlowTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        support.use_test_database()
+        from backend.http_handler import HebrewReaderHandler
+
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), HebrewReaderHandler)
+        cls.base = f"http://127.0.0.1:{cls.server.server_address[1]}"
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.playwright = sync_playwright().start()
+        cls.browser = cls.playwright.chromium.launch()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.playwright.stop()
+        cls.server.shutdown()
+        cls.server.server_close()
+        from backend.database import get_engine
+
+        get_engine().dispose()
+
+    def setUp(self):
+        support.empty_all_tables()
+        self.context = self.browser.new_context(viewport={"width": 1280, "height": 900})
+        self.context.route("https://api.mymemory.translated.net/**", mymemory)
+        for path in ("translate", "tts", "morphology"):
+            self.context.route(f"**/api/{path}", unavailable)
+        self.page = self.context.new_page()
+        self.problems = []
+        self.page.on("pageerror", lambda error: self.problems.append(f"page error: {error}"))
+        self.page.on(
+            "console",
+            lambda message: "Content Security Policy" in message.text and self.problems.append(message.text),
+        )
+        self.page.on("dialog", lambda dialog: dialog.accept())
+        self.page.goto(self.base)
+
+    def tearDown(self):
+        self.context.close()
+        self.assertEqual(self.problems, [], "script errors or blocked resources")
+
+    # -- helpers ---------------------------------------------------------------------------
+
+    def read(self, text):
+        self.page.fill("#pasteText", text)
+        self.page.click("#loadPasteButton")
+        expect(self.page.locator("#reader")).to_be_visible()
+
+    def go(self, name):
+        self.page.click(f"#nav{name}")
+        expect(self.page.locator(f'[data-page="{name.lower()}"]')).to_be_visible()
+
+    def post(self, path, payload):
+        response = self.page.request.post(self.base + path, data=json.dumps(payload), headers={"Content-Type": "application/json"})
+        self.assertTrue(response.ok, response.text())
+        return response.json()
+
+    def select_words(self, first, last):
+        self.page.evaluate(
+            """([first, last]) => {
+                const tokens = document.querySelectorAll('.word-token');
+                const range = document.createRange();
+                range.setStartBefore(tokens[first]);
+                range.setEndAfter(tokens[last]);
+                const selection = getSelection();
+                selection.removeAllRanges();
+                selection.addRange(range);
+            }""",
+            [first, last],
+        )
+
+    # -- flows -----------------------------------------------------------------------------
+
+    def test_tapping_a_word_shows_it_with_its_translations(self):
+        self.read(SENTENCE)
+        self.page.locator(".word-token").nth(2).click()
+        expect(self.page.locator("#selectedWord")).to_have_text("ספר")
+        expect(self.page.locator("#wordTranslationEn")).to_have_text("book")
+        expect(self.page.locator("#selectedSentence")).to_have_text(SENTENCE)
+
+    def test_a_long_text_is_read_page_by_page(self):
+        self.read((SENTENCE + " ") * 90)  # about 540 words
+        label = self.page.locator("#readerPageLabel")
+        expect(label).to_have_text("Page 1 of 3")
+        expect(self.page.locator("#readerPagePrevious")).to_be_disabled()
+        self.page.click("#readerPageNext")
+        expect(label).to_have_text("Page 2 of 3")
+        self.page.click("#readerPageNext")
+        expect(self.page.locator("#readerPageNext")).to_be_disabled()
+
+    def test_a_saved_word_can_be_studied_and_rated(self):
+        self.read(SENTENCE)
+        self.page.locator(".word-token").nth(2).click()
+        expect(self.page.locator("#wordTranslationEn")).to_have_text("book")
+        self.page.click("#rememberWordButton")
+        expect(self.page.locator("#rememberWordButton")).to_have_text("✓ Saved")
+        self.go("Saved")
+        expect(self.page.locator(".vocab-tile")).to_have_count(1)
+        self.page.click("#studySavedButton")
+        self.page.click("#studyReveal")
+        self.page.click('#studyRatingButtons [data-rating="good"]')
+        expect(self.page.locator("#studyComplete")).to_be_visible()
+        card = self.page.request.get(self.base + "/api/flashcards").json()[0]
+        self.assertEqual((card["word"], card["state"]), ("ספר", "review"))
+
+    def test_a_selected_passage_becomes_a_note_that_can_be_renamed_and_deleted(self):
+        self.read(SENTENCE)
+        self.select_words(1, 3)
+        self.page.click("#saveNoteButton")
+        expect(self.page.locator("#saveNoteButton")).to_contain_text("Added to Notes")
+        self.go("Notes")
+        note = self.page.locator(".note-row")
+        expect(note).to_have_count(1)
+        expect(note.locator(".note-body")).to_have_text("קורא ספר טוב")
+        expect(note.locator(".text-meta")).to_contain_text("Added")
+        note.get_by_role("button", name="Rename").click()
+        self.page.fill(".rename-title-input", "A good book")
+        self.page.keyboard.press("Enter")
+        expect(note.locator(".rename-title-text")).to_have_text("A good book")
+        self.page.reload()
+        self.go("Notes")
+        expect(self.page.locator("#notesList .rename-title-text")).to_have_text("A good book")
+        self.page.locator("#notesList").get_by_role("button", name="Delete").click()
+        expect(self.page.locator("#notesList")).to_contain_text("haven’t added any notes yet")
+
+    def test_texts_can_be_named_saved_and_found_again(self):
+        self.read(SENTENCE)
+        self.go("Texts")
+        row = self.page.locator("#sessionTextsList .text-row")
+        expect(row.locator(".text-meta")).to_contain_text("Added")
+        row.get_by_role("button", name="Rename").click()
+        self.page.fill(".rename-title-input", "My first text")
+        self.page.keyboard.press("Enter")
+        row.get_by_role("button", name="Save", exact=True).click()
+        expect(row.locator(".text-saved-mark")).to_be_visible()
+        self.page.reload()
+        self.go("Texts")
+        expect(self.page.locator("#savedTextsList .rename-title-text")).to_have_text("My first text")
+
+    def test_trainer_asks_for_the_missing_word_and_grades_the_answer(self):
+        self.post("/api/flashcards", CARD)
+        self.post("/api/flashcards", OTHER_CARD)
+        self.page.reload()
+        self.go("Trainer")
+        expect(self.page.locator("#trainerClozeInfo")).to_contain_text("2 sentences ready")
+        self.page.click("#trainerClozeStart")
+        for _ in range(2):
+            self.page.locator(".trainer-option").first.click()
+            expect(self.page.locator(".trainer-option.is-correct")).to_have_count(1)
+            self.page.locator(".trainer-feedback button:last-child").click()
+        expect(self.page.locator(".trainer-score")).to_contain_text("correct")
+        cards = self.page.request.get(self.base + "/api/flashcards").json()
+        self.assertTrue(all(card["state"] in {"review", "learning"} for card in cards))
+
+    def test_progress_shows_what_was_done(self):
+        self.post("/api/activity", {"mode": "read", "seconds": 120, "words": 300, "chars": 1500})
+        self.go("Progress")
+        tiles = self.page.locator("#progressTiles")
+        expect(tiles).to_contain_text("2 min")
+        expect(tiles).to_contain_text("1,500")
+        self.page.get_by_role("button", name="Pages read").click()
+        expect(self.page.locator("#progressTotal")).to_contain_text("1.2 pages")
+
+    def test_settings_open_from_the_top_bar_and_close_with_escape(self):
+        self.page.click("#openSettingsButton")
+        expect(self.page.locator("#settingsBackdrop")).to_be_visible()
+        self.page.keyboard.press("Escape")
+        expect(self.page.locator("#settingsBackdrop")).to_be_hidden()
+
+
+if __name__ == "__main__":
+    unittest.main()
