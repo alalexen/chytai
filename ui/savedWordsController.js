@@ -63,7 +63,8 @@ export function createSavedWordsController({ elements, state, selectedIds, creat
     try {
       const { cards, failed } = await removeFlashcards(ids);
       onCardsChanged(cards);
-      elements.savedWordsStatus.textContent = failed ? `Could not delete ${wordCount(failed)}. Try again.` : "Words deleted.";
+      // On success the list itself shows the result, so no message stays on the page.
+      elements.savedWordsStatus.textContent = failed ? `Could not delete ${wordCount(failed)}. Try again.` : "";
     } catch (error) {
       console.error("Could not delete words:", error);
       elements.savedWordsStatus.textContent = "Could not delete words. Try again.";

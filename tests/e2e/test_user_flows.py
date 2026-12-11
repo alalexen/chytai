@@ -209,7 +209,6 @@ class UserFlowTests(unittest.TestCase):
         expect(self.page.locator(".vocab-tile")).to_have_count(1)
         self.page.locator(".vocab-tile-face").click()
         self.page.get_by_role("button", name="Delete word").click()
-        expect(self.page.locator("#savedWordsStatus")).to_have_text("Word deleted.")
         self.page.fill("#savedSearch", "")
         expect(self.page.locator(".vocab-tile")).to_have_count(1)
 
@@ -223,7 +222,7 @@ class UserFlowTests(unittest.TestCase):
         self.page.click("#savedSelectAllButton")
         expect(self.page.locator("#savedDeleteSelectedButton")).to_have_text("Delete selected (2)")
         self.page.click("#savedDeleteSelectedButton")
-        expect(self.page.locator("#savedWordsStatus")).to_have_text("Words deleted.")
+        expect(self.page.locator("#savedWordsStatus")).to_have_text("")
         expect(self.page.locator(".vocab-tile")).to_have_count(0)
 
     def test_a_word_can_be_added_by_hand_with_its_translation(self):

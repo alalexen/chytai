@@ -30,7 +30,7 @@ export function createWordCards({ state, speak, selectedIds, onSelect, onCardsCh
       deleteButton.disabled = true;
       try {
         onCardsChanged(await removeFlashcard(card.id));
-        showStatus("Word deleted.");
+        showStatus(""); // the list itself shows the result
       } catch (error) {
         console.error("Could not delete word:", error);
         showStatus("Could not delete word. Try again.");
