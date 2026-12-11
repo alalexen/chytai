@@ -51,6 +51,11 @@ class BuildStatsTests(unittest.TestCase):
         self.assertEqual(yesterday["new_words"], 1)
         self.assertEqual(two_days["trainer_seconds"], 90)
 
+    def test_typed_in_pages_fill_the_series_and_count_as_activity(self):
+        stats = build_stats([], [], [], TODAY, 3, pages={TODAY: 5, TODAY - timedelta(days=1): 2})
+        self.assertEqual([day["pages"] for day in stats["days"]], [0, 2, 5])
+        self.assertEqual(stats["streak"], 2)
+
     def test_streak_counts_consecutive_days_and_may_start_yesterday(self):
         activity = [("read", at(d), 60, 0, 0, 0) for d in (1, 2, 3, 5)]
         self.assertEqual(build_stats(activity, [], [], TODAY, 7)["streak"], 3)

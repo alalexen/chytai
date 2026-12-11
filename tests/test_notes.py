@@ -39,25 +39,28 @@ class TextTitleTests(unittest.TestCase):
         self.assertEqual(validate_text({"text": "שלום"})["title"], "שלום")
 
 
-if __name__ == "__main__":
-    unittest.main()
+class ManualPagesValidationTests(unittest.TestCase):
+    def test_valid_entry_and_bad_entries(self):
+        from datetime import date
 
+        from backend.manual_pages import validate_entry
 
-class ReadPageValidationTests(unittest.TestCase):
-    def test_valid_page_and_bad_pages(self):
-        from backend.reading import validate_page
-
-        digest = "a" * 64
-        self.assertEqual(
-            validate_page({"hash": digest, "index": 2, "words": 250, "chars": 1200}),
-            {"text_sha256": digest, "page_index": 2, "words": 250, "chars": 1200},
-        )
+        self.assertEqual(validate_entry({"day": "2026-12-11", "pages": 5}), (date(2026, 12, 11), 5))
+        self.assertEqual(validate_entry({"day": "2020-01-01", "pages": 0})[1], 0)
         for bad in (
-            {"hash": "xyz", "index": 0, "words": 1, "chars": 1},
-            {"hash": digest, "index": -1, "words": 1, "chars": 1},
-            {"hash": digest, "index": 0, "words": 1.5, "chars": 1},
-            {"hash": digest, "index": 0, "words": 1},
+            {"day": "2026-12-11", "pages": -1},
+            {"day": "2026-12-11", "pages": 1001},
+            {"day": "2026-12-11", "pages": 1.5},
+            {"day": "2026-12-11", "pages": True},
+            {"day": "2026-12-11"},
+            {"day": "yesterday", "pages": 1},
+            {"day": "2999-01-01", "pages": 1},
+            {"pages": 1},
             "page",
         ):
             with self.assertRaises(ValueError, msg=bad):
-                validate_page(bad)
+                validate_entry(bad)
+
+
+if __name__ == "__main__":
+    unittest.main()

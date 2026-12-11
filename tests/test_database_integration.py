@@ -88,14 +88,20 @@ class DatabaseFeatureTests(unittest.TestCase):
         self.assertEqual((today["reviews"], today["new_words"]), (1, 1))
         self.assertEqual((stats["streak"], stats["retention"], stats["due"]), (1, 100, 0))
 
-    def test_a_page_counts_as_new_only_the_first_time_it_is_read(self):
-        from backend.reading import read_words_by_day, record_pages
+    def test_pages_read_are_set_replaced_cleared_and_shown_in_stats(self):
+        from datetime import date
 
-        page = {"hash": "a" * 64, "index": 0, "words": 250, "chars": 1200}
-        self.assertEqual(record_pages({"pages": [page]}), {"new": 1})
-        self.assertEqual(record_pages({"pages": [page]}), {"new": 0})
-        self.assertEqual(record_pages({"pages": [page, {**page, "index": 1, "words": 100}]}), {"new": 1})
-        self.assertEqual(sum(read_words_by_day()["days"].values()), 350)
+        from backend.manual_pages import pages_by_day, set_pages
+        from backend.stats import get_stats
+
+        today = date.today().isoformat()
+        self.assertEqual(set_pages({"day": today, "pages": 4}), {"day": today, "pages": 4})
+        set_pages({"day": today, "pages": 6})
+        set_pages({"day": "2026-01-02", "pages": 3})
+        self.assertEqual(pages_by_day()["days"], {today: 6, "2026-01-02": 3})
+        self.assertEqual(get_stats(7)["days"][-1]["pages"], 6)
+        set_pages({"day": today, "pages": 0})
+        self.assertNotIn(today, pages_by_day()["days"])
 
 
 if __name__ == "__main__":

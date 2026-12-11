@@ -151,8 +151,8 @@ class ServerTests(unittest.TestCase):
     def test_progress_endpoints_reject_bad_input_before_touching_the_database(self):
         self.assertEqual(self.post_json("/api/activity", {"mode": "nap", "seconds": 5})[0], 400)
         self.assertEqual(self.post_json("/api/activity", {"mode": "read"})[0], 400)
-        self.assertEqual(self.post_json("/api/read-pages", {"pages": [{"hash": "x"}]})[0], 400)
-        self.assertEqual(self.post_json("/api/read-pages", {"pages": []})[0], 400)
+        self.assertEqual(self.post_json("/api/manual-pages", {"day": "2026-12-11", "pages": -3})[0], 400)
+        self.assertEqual(self.post_json("/api/manual-pages", {"pages": 2})[0], 400)
         self.assertEqual(self.request("GET", "/api/stats?days=abc")[0], 400)
         self.assertEqual(self.request("GET", "/api/stats?days=-5")[0], 400)
 

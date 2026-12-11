@@ -295,8 +295,22 @@ class UserFlowTests(unittest.TestCase):
         tiles = self.page.locator("#progressTiles")
         expect(tiles).to_contain_text("2 min")
         expect(tiles).to_contain_text("1,500")
-        self.page.get_by_role("button", name="Pages read").click()
-        expect(self.page.locator("#progressTotal")).to_contain_text("1.2 pages")
+
+    def test_pages_read_are_typed_in_and_shown_in_progress_and_the_calendar(self):
+        self.go("Progress")
+        self.page.fill("#pagesCount", "5")
+        self.page.click("#savePagesButton")
+        expect(self.page.locator("#pagesStatus")).to_contain_text("5 pages")
+        expect(self.page.locator("#progressTiles")).to_contain_text("5 pages read")
+        self.page.get_by_role("button", name="Pages read", exact=True).click()
+        expect(self.page.locator("#progressTotal")).to_contain_text("5 pages")
+        self.go("Calendar")
+        expect(self.page.locator(".calendar-day.is-today .calendar-day-pages")).to_have_text("5 pages")
+        expect(self.page.locator("#calendarMonthlyPages")).to_have_text("5")
+        self.go("Progress")
+        self.page.fill("#pagesCount", "")
+        self.page.click("#savePagesButton")
+        expect(self.page.locator("#pagesStatus")).to_have_text("Cleared.")
 
     def test_settings_open_from_the_top_bar_and_close_with_escape(self):
         self.page.click("#openSettingsButton")

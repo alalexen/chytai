@@ -347,7 +347,7 @@
           <aside class="calendar-insights" aria-label="Monthly summary">
             <div class="card calendar-summary"><h2>This month</h2>
               <div><strong id="calendarMonthlyWords">0</strong><span>Words added this month</span></div>
-              <div><strong id="calendarMonthlyPages">0</strong><span>New pages read this month</span></div>
+              <div><strong id="calendarMonthlyPages">0</strong><span>Pages read this month</span></div>
               <div><strong id="calendarPeak">0 words</strong><span>Most words in a day</span></div>
               <div><strong id="calendarActiveDays">0</strong><span>Days with new words</span></div>
             </div>
@@ -412,6 +412,13 @@
         </div></header>
         <p id="progressStatus" class="status" role="status" aria-live="polite"></p>
         <div id="progressTiles" class="progress-tiles"></div>
+        <form id="pagesForm" class="card pages-form">
+          <h2>Pages read</h2>
+          <label>Day <input id="pagesDay" type="date" required /></label>
+          <label>Pages <input id="pagesCount" type="number" min="0" max="1000" step="1" inputmode="numeric" placeholder="0" /></label>
+          <button id="savePagesButton" type="submit">Save</button>
+          <span id="pagesStatus" class="status" role="status" aria-live="polite"></span>
+        </form>
         <div class="card progress-chart-card">
           <div class="chart-toolbar">
             <div id="progressMetrics" class="segmented" role="group" aria-label="Measure"></div>
@@ -422,7 +429,7 @@
           <div id="progressAxis" class="chart-axis" aria-hidden="true"></div>
           <p id="progressReadout" class="chart-readout" aria-live="off"></p>
           <ul id="progressLegend" class="chart-legend"></ul>
-          <p class="chart-note">One page is about 250 words. Time counts only while you are active in Read, Study or Trainer.</p>
+          <p class="chart-note">Pages are the numbers you enter above. Time counts only while you are active in Read, Study or Trainer.</p>
         </div>
       </section>
     </main>
