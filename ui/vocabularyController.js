@@ -4,7 +4,7 @@ import { removeFlashcard } from "../services/flashcardsService.js";
 import { gradeWord } from "../services/studyService.js";
 import { dateTitle, groupBySavedDay, localDayKey, sortSavedCards } from "../utils/savedWords.js";
 
-const RATING_LABELS = { again: "Again", hard: "Hard", good: "Good", easy: "Easy" };
+const RATINGS = new Set(["again", "hard", "good", "easy"]);
 
 
 /** Formats a count using the correct English plural. */
@@ -29,6 +29,8 @@ export function createVocabularyController({ elements, state, speak, navigate })
   let filter = "all";
   let selectedIds = new Set();
   let selectedDay = null;
+  const collapsedDays = new Set(); // days the user folded in the Saved Words list
+  let daysInitialized = false;
   let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   let session = null;
   let busy = false;
@@ -100,22 +102,35 @@ export function createVocabularyController({ elements, state, speak, navigate })
     return panel;
   }
 
+  /** Checkbox that adds a word to the Study selection. */
+  function createSelectCheck(card) {
+    const check = node("input", "vocab-check");
+    check.type = "checkbox";
+    check.checked = selectedIds.has(card.id);
+    check.setAttribute("aria-label", "Select " + card.word);
+    check.addEventListener("change", () => {
+      if (check.checked) selectedIds.add(card.id);
+      else selectedIds.delete(card.id);
+      updateStudyButton();
+    });
+    return check;
+  }
+
+  /** Button that reads the Hebrew word aloud. */
+  function createListenButton(card) {
+    const listen = node("button", "vocab-icon-button", "♪");
+    listen.type = "button";
+    listen.title = "Listen to " + card.word;
+    listen.setAttribute("aria-label", listen.title);
+    listen.addEventListener("click", () => speak(card.word));
+    return listen;
+  }
+
   /** Renders one saved word and its optional selection control. */
   function createRow(card, { selectable = false } = {}) {
     const article = node("article", "vocab-row");
     const top = node("div", "vocab-row-main");
-    if (selectable) {
-      const check = node("input", "vocab-check");
-      check.type = "checkbox";
-      check.checked = selectedIds.has(card.id);
-      check.setAttribute("aria-label", "Select " + card.word);
-      check.addEventListener("change", () => {
-        if (check.checked) selectedIds.add(card.id);
-        else selectedIds.delete(card.id);
-        updateStudyButton();
-      });
-      top.append(check);
-    }
+    if (selectable) top.append(createSelectCheck(card));
     const term = node("div", "vocab-term");
     const word = node("strong", "vocab-hebrew", card.word);
     word.dir = "rtl";
@@ -131,11 +146,6 @@ export function createVocabularyController({ elements, state, speak, navigate })
       ? "Date unknown"
       : date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
     const actions = node("div", "vocab-row-actions");
-    const listen = node("button", "vocab-icon-button", "♪");
-    listen.type = "button";
-    listen.title = "Listen to " + card.word;
-    listen.setAttribute("aria-label", listen.title);
-    listen.addEventListener("click", () => speak(card.word));
     const open = node("button", "secondary vocab-open", "Open");
     open.type = "button";
     open.setAttribute("aria-expanded", "false");
@@ -146,10 +156,46 @@ export function createVocabularyController({ elements, state, speak, navigate })
       open.setAttribute("aria-expanded", String(expanded));
       open.textContent = expanded ? "Close" : "Open";
     });
-    actions.append(listen, open);
+    actions.append(createListenButton(card), open);
     top.append(term, context, when, actions);
     article.append(top, panel);
     return article;
+  }
+
+  /** One compact tile: word and first translation; clicking it opens the details in place. */
+  function createTile(card) {
+    const tile = node("article", "vocab-tile");
+    const face = node("button", "vocab-tile-face");
+    face.type = "button";
+    face.setAttribute("aria-expanded", "false");
+    face.setAttribute("aria-controls", "word-details-" + card.id);
+    const word = node("strong", "vocab-hebrew", card.word);
+    word.dir = "rtl";
+    word.lang = "he";
+    const meaning = enabledLanguages().map((code) => card.translations?.[code]).find(Boolean) || "—";
+    face.append(word, node("span", "vocab-meaning", meaning));
+
+    // Details: the translations panel (with Delete) plus the sentence and a listen button.
+    const details = node("div", "vocab-tile-details hidden");
+    const panel = translationsPanel(card);
+    panel.classList.remove("hidden");
+    const extras = node("div", "vocab-tile-extras");
+    if (card.sentence) {
+      const sentence = node("p", "vocab-sentence", card.sentence);
+      sentence.lang = "he";
+      sentence.dir = "rtl";
+      extras.append(sentence);
+    }
+    extras.append(createListenButton(card));
+    details.append(extras, panel);
+
+    face.addEventListener("click", () => {
+      const open = details.classList.toggle("hidden") === false;
+      tile.classList.toggle("is-open", open);
+      face.setAttribute("aria-expanded", String(open));
+    });
+    tile.append(createSelectCheck(card), face, details);
+    return tile;
   }
 
   /** Reflects the current selection in the study action. */
@@ -173,13 +219,28 @@ export function createVocabularyController({ elements, state, speak, navigate })
       return;
     }
     const groups = groupBySavedDay(cards);
+    if (!daysInitialized) {
+      // First view: only the newest day is open, so the page starts short.
+      [...groups.keys()].slice(1).forEach((key) => collapsedDays.add(key));
+      daysInitialized = true;
+    }
     for (const [key, words] of groups) {
+      // A search shows every match, so nothing stays folded while searching.
+      const collapsed = !search.trim() && collapsedDays.has(key);
       const group = node("section", "vocab-date-group");
-      const heading = node("div", "vocab-group-heading");
-      const title = node("h2", "", displayDay(key));
-      heading.append(title, node("span", "", wordCount(words.length)));
-      const list = node("div", "vocab-group-list");
-      for (const card of words) list.append(createRow(card, { selectable: true }));
+      group.classList.toggle("is-collapsed", collapsed);
+      const heading = node("button", "vocab-group-heading");
+      heading.type = "button";
+      heading.setAttribute("aria-expanded", String(!collapsed));
+      heading.append(node("h2", "", displayDay(key)), node("span", "", wordCount(words.length)));
+      heading.addEventListener("click", () => {
+        const folded = group.classList.toggle("is-collapsed");
+        heading.setAttribute("aria-expanded", String(!folded));
+        if (folded) collapsedDays.add(key);
+        else collapsedDays.delete(key);
+      });
+      const list = node("div", "vocab-group-list is-tiles");
+      for (const card of words) list.append(createTile(card));
       group.append(heading, list);
       elements.savedWordsGroups.append(group);
     }
@@ -398,7 +459,7 @@ export function createVocabularyController({ elements, state, speak, navigate })
     if (sentence) speak(sentence);
   });
   for (const button of elements.studyRatingButtons.querySelectorAll("[data-rating]")) {
-    if (!RATING_LABELS[button.dataset.rating]) throw new Error("Invalid rating button.");
+    if (!RATINGS.has(button.dataset.rating)) throw new Error("Invalid rating button.");
     button.addEventListener("click", () => rate(button.dataset.rating));
   }
 

@@ -87,6 +87,13 @@ export function createSpeechController({ elements, state, reader }) {
   function stop() {
     runId += 1;
     stopSpeech();
+    showReading(false);
+  }
+
+  /** Lights up the Read button while the read-along is running. */
+  function showReading(active) {
+    elements.speakButton.setAttribute("aria-pressed", String(active));
+    elements.speakButton.classList.toggle("is-reading", active);
   }
 
   /**
@@ -98,18 +105,24 @@ export function createSpeechController({ elements, state, reader }) {
     reader.setReaderMode("reader"); // sentences exist only in the clickable view
     const sentences = reader.getSentences();
     const run = ++runId;
+    showReading(true);
     // Mark the starting point first so a stale or out-of-range mark cannot survive.
     if (index >= sentences.length) { index = 0; offset = 0; }
 
-    for (let i = index; i < sentences.length; i += 1) {
-      const text = (i === index ? sentences[i].slice(offset) : sentences[i]).trim();
-      if (!/[\p{L}\p{N}]/u.test(text)) continue; // skip line breaks and bare punctuation
-      reader.markReadingPosition(i, i === index ? offset : 0, { scroll: true });
-      const result = await speak(text);
-      // Stopped, restarted, or the text was replaced while this sentence was playing.
-      if (run !== runId || result.provider === "stopped" || reader.getSentences() !== sentences) return;
+    try {
+      for (let i = index; i < sentences.length; i += 1) {
+        const text = (i === index ? sentences[i].slice(offset) : sentences[i]).trim();
+        if (!/[\p{L}\p{N}]/u.test(text)) continue; // skip line breaks and bare punctuation
+        reader.markReadingPosition(i, i === index ? offset : 0, { scroll: true });
+        const result = await speak(text);
+        // Stopped, restarted, or the text was replaced while this sentence was playing.
+        if (run !== runId || result.provider === "stopped" || reader.getSentences() !== sentences) return;
+      }
+      if (run === runId) reader.markReadingPosition(null); // finished: clear the highlight
+    } finally {
+      // A newer read-along (or stop()) owns the button; only the current run may release it.
+      if (run === runId) showReading(false);
     }
-    if (run === runId) reader.markReadingPosition(null); // finished: clear the highlight
   }
 
   /** Continues from the marked or interrupted sentence, or from the start. */
