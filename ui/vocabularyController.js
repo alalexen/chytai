@@ -5,7 +5,7 @@ import { createWordCards } from "./wordCards.js";
 
 /** Wires the saved-word pages together: list, calendar with day view, and Study. */
 export function createVocabularyController({ elements, state, speak, navigate }) {
-  const selectedIds = new Set(); // words chosen for Study
+  const selectedIds = new Set(); // words chosen for Study or deletion
 
   /** Replaces the cached saved words and refreshes every screen that shows them. */
   function updateCards(cards) {
@@ -27,12 +27,12 @@ export function createVocabularyController({ elements, state, speak, navigate })
     state,
     speak,
     selectedIds,
-    onSelectionChange: () => savedWords.updateStudyButton(),
+    onSelect: (id, checked, range) => savedWords.select(id, checked, range),
     onCardsChanged: updateCards,
     showStatus: (message) => { elements.savedWordsStatus.textContent = message; },
   });
   const savedWords = createSavedWordsController({
-    elements, state, selectedIds, createTile: wordCards.createTile, study,
+    elements, state, selectedIds, createTile: wordCards.createTile, study, onCardsChanged: updateCards,
   });
   const calendar = createCalendarController({
     elements, state, createRow: wordCards.createRow, study, navigate,

@@ -5,10 +5,11 @@ import { LANGUAGE_NAMES, enabledLanguages } from "../utils/languages.js";
 /**
  * Builds the saved-word views shared by the word list (tiles) and a day's list (rows):
  * translations with Delete, a selection checkbox and a listen button.
- * `selectedIds` is the set of words chosen for Study; `onSelectionChange` runs when it changes;
+ * `selectedIds` is the set of words chosen for Study or deletion; `onSelect(id, checked, range)` runs
+ * when a checkbox is clicked (`range` is true with Shift held);
  * `onCardsChanged(cards)` receives the list after a deletion; `showStatus(text)` reports it.
  */
-export function createWordCards({ state, speak, selectedIds, onSelectionChange, onCardsChanged, showStatus }) {
+export function createWordCards({ state, speak, selectedIds, onSelect, onCardsChanged, showStatus }) {
   const meaningOf = (card) =>
     enabledLanguages(state.settings).map((code) => card.translations?.[code]).find(Boolean) || "—";
 
@@ -40,17 +41,14 @@ export function createWordCards({ state, speak, selectedIds, onSelectionChange, 
     return panel;
   }
 
-  /** Checkbox that adds a word to the Study selection. */
+  /** Checkbox that adds a word to the selection; Shift-click selects everything since the last click. */
   function createSelectCheck(card) {
     const check = node("input", "vocab-check");
     check.type = "checkbox";
+    check.dataset.id = card.id;
     check.checked = selectedIds.has(card.id);
     check.setAttribute("aria-label", "Select " + card.word);
-    check.addEventListener("change", () => {
-      if (check.checked) selectedIds.add(card.id);
-      else selectedIds.delete(card.id);
-      onSelectionChange();
-    });
+    check.addEventListener("click", (event) => onSelect(card.id, check.checked, event.shiftKey));
     return check;
   }
 

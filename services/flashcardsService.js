@@ -33,9 +33,19 @@ export async function saveFlashcard(card) {
   });
 }
 
-/** Deletes a card then fetches the updated collection. */
+/** Deletes cards, then fetches the updated collection; `failed` counts the ones that could not be deleted. */
+export async function removeFlashcards(ids) {
+  const results = await Promise.allSettled(
+    ids.map((id) => request(`/api/flashcards/${encodeURIComponent(id)}`, { method: "DELETE" })),
+  );
+  const cards = await request("/api/flashcards");
+  return { cards, failed: results.filter((result) => result.status === "rejected").length };
+}
+
+/** Deletes one card and returns the updated collection. */
 export async function removeFlashcard(id) {
-  await request(`/api/flashcards/${encodeURIComponent(id)}`, { method: "DELETE" });
-  return request("/api/flashcards");
+  const { cards, failed } = await removeFlashcards([id]);
+  if (failed) throw new Error("Could not delete the card.");
+  return cards;
 }
 
