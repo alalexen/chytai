@@ -14,7 +14,7 @@ export function createWordPanelController({ elements, translationElements, state
   let latestSentenceRequest = 0;
   let pendingTranslations = 0;
   const saveDraft = createSaveDraftController({
-    elements, translationElements, state, onChange: () => updateRememberButton(),
+    elements, translationElements, state, savedTranslations: savedWordTranslations, onChange: () => updateRememberButton(),
   });
 
   /** Clears translations for a new selection. */
@@ -82,7 +82,8 @@ export function createWordPanelController({ elements, translationElements, state
       elements.wordStructureParts.append(part);
     };
 
-    saveDraft.suggest(analysis.baseWord); // saved in its base form by default
+    // Only a real prefix split changes the word: otherwise the analysis would just strip vowel marks.
+    if (analysis.prefixes?.length) saveDraft.suggest(analysis.baseWord);
 
     if (analysis.error) {
       appendPart("HebPipe", analysis.error, "base-part");

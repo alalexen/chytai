@@ -1,15 +1,19 @@
 import { translateIntoLanguages } from "../services/translationService.js";
-import { LANGUAGE_NAMES, enabledLanguages, pickTranslations } from "../utils/languages.js";
+import { LANGUAGE_NAMES, enabledLanguages } from "../utils/languages.js";
 import { normalizeHebrewWord } from "../utils/hebrew.js";
 import { node } from "./dom.js";
+
+const MAX_TRANSLATION_LENGTH = 200;
+const MAX_PREVIEW_LENGTH = 40; // longest selection quoted on the "Use ..." button
 
 /**
  * The "Save as" form of the word panel: the word that will be stored (the base form without
  * prefixes by default) and its translations, which can be edited or taken from the sentence
  * translation before saving. The result lives in `state.activeWordData.saveWord` and `.saveTranslations`.
+ * `savedTranslations(word)` gives the stored translations of an already saved word (or null);
  * `onChange()` runs whenever the word to save changes.
  */
-export function createSaveDraftController({ elements, translationElements, state, onChange }) {
+export function createSaveDraftController({ elements, translationElements, state, savedTranslations, onChange }) {
   let loadId = 0; // a newer word makes older, slower translations stale
   let edited = false; // the user typed a translation: do not overwrite it
   let wordTouched = false; // the user chose the word: do not replace it with the suggestion
@@ -29,7 +33,7 @@ export function createSaveDraftController({ elements, translationElements, state
     const rows = enabledLanguages(state.settings).map((code) => {
       const input = node("input", "save-draft-input");
       input.type = "text";
-      input.maxLength = 200;
+      input.maxLength = MAX_TRANSLATION_LENGTH;
       input.lang = code;
       input.setAttribute("aria-label", `${LANGUAGE_NAMES[code]} translation to save`);
       input.addEventListener("input", () => {
@@ -62,6 +66,8 @@ export function createSaveDraftController({ elements, translationElements, state
     return text.slice(start, end).trim().replace(/^\p{P}+|\p{P}+$/gu, "");
   }
 
+  const preview = (text) => (text.length > MAX_PREVIEW_LENGTH ? text.slice(0, MAX_PREVIEW_LENGTH) + "…" : text);
+
   /** Under each sentence translation: a button that appears while words in it are highlighted. */
   function createSelectionButtons() {
     const buttons = Object.entries(translationElements.sentence).map(([code, source]) => {
@@ -83,7 +89,7 @@ export function createSaveDraftController({ elements, translationElements, state
       for (const { code, source, useButton } of buttons) {
         const text = inputs.has(code) ? selectedWords(source) : "";
         useButton.classList.toggle("hidden", !text);
-        if (text) useButton.textContent = `Use “${text.length > 40 ? text.slice(0, 40) + "…" : text}” as ${LANGUAGE_NAMES[code]} translation`;
+        if (text) useButton.textContent = `Use “${preview(text)}” as ${LANGUAGE_NAMES[code]} translation`;
       }
     });
   }
@@ -94,7 +100,7 @@ export function createSaveDraftController({ elements, translationElements, state
     const word = draft().saveWord;
     edited = false;
     fill({});
-    const stored = pickTranslations(state.flashcards.find((card) => card.word === word)?.translations, state.settings);
+    const stored = savedTranslations(word);
     if (stored) return fill(stored);
     if (word === draft().word) {
       if (draft().translations) fill(draft().translations); // else wordTranslated() fills it later
