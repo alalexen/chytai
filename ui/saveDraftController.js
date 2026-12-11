@@ -23,7 +23,7 @@ export function createSaveDraftController({ elements, translationElements, state
     for (const [code, input] of inputs) input.value = translations[code] || "";
   }
 
-  /** One row per enabled language: an input and a button taking the selected sentence-translation text. */
+  /** One row per enabled language: a label and an input for the translation to save. */
   function buildFields() {
     inputs.clear();
     const rows = enabledLanguages(state.settings).map((code) => {
@@ -38,33 +38,54 @@ export function createSaveDraftController({ elements, translationElements, state
       });
       inputs.set(code, input);
 
-      const fromSentence = node("button", "text-button", "Use selection");
-      fromSentence.type = "button";
-      fromSentence.title = "Highlight words in the sentence translation below, then click";
-      fromSentence.addEventListener("mousedown", (event) => event.preventDefault()); // keep the text selection
-      fromSentence.addEventListener("click", () => takeFromSentence(code, input));
-
       const row = node("div", "save-draft-row");
-      row.append(node("small", "", LANGUAGE_NAMES[code]), input, fromSentence);
+      row.append(node("small", "", LANGUAGE_NAMES[code]), input);
       return row;
     });
     elements.saveTranslationFields.replaceChildren(...rows);
   }
 
-  /** Copies the text selected inside the sentence translation of `code` into its input. */
-  function takeFromSentence(code, input) {
+  /** The words highlighted in a sentence translation, widened to whole words and trimmed of punctuation. */
+  function selectedWords(source) {
     const selection = window.getSelection();
-    const source = translationElements.sentence[code];
-    const text = selection?.toString().trim();
-    if (!text || !selection.anchorNode || !source.contains(selection.anchorNode)) {
-      elements.translationStatus.textContent = source.textContent.trim() === "—"
-        ? "Press Translate sentence first, then highlight the words you need in its translation."
-        : "Highlight the words you need in the sentence translation below with the mouse, then press Use selection.";
-      return;
-    }
-    elements.translationStatus.textContent = "";
-    input.value = text;
-    input.dispatchEvent(new Event("input"));
+    if (!selection.rangeCount || selection.isCollapsed) return "";
+    const range = selection.getRangeAt(0);
+    if (!source.contains(range.commonAncestorContainer)) return "";
+    const before = range.cloneRange();
+    before.selectNodeContents(source);
+    before.setEnd(range.startContainer, range.startOffset);
+    const text = source.textContent;
+    let start = before.toString().length;
+    let end = start + range.toString().length;
+    while (start > 0 && !/\s/u.test(text[start - 1])) start -= 1;
+    while (end < text.length && !/\s/u.test(text[end])) end += 1;
+    return text.slice(start, end).trim().replace(/^\p{P}+|\p{P}+$/gu, "");
+  }
+
+  /** Under each sentence translation: a button that appears while words in it are highlighted. */
+  function createSelectionButtons() {
+    const buttons = Object.entries(translationElements.sentence).map(([code, source]) => {
+      const useButton = node("button", "text-button use-selection-button hidden");
+      useButton.type = "button";
+      useButton.addEventListener("mousedown", (event) => event.preventDefault()); // keep the highlight
+      useButton.addEventListener("click", () => {
+        const input = inputs.get(code);
+        const text = selectedWords(source);
+        if (!input || !text) return;
+        input.value = text;
+        input.dispatchEvent(new Event("input"));
+        window.getSelection().removeAllRanges();
+      });
+      source.parentElement.append(useButton);
+      return { code, source, useButton };
+    });
+    document.addEventListener("selectionchange", () => {
+      for (const { code, source, useButton } of buttons) {
+        const text = inputs.has(code) ? selectedWords(source) : "";
+        useButton.classList.toggle("hidden", !text);
+        if (text) useButton.textContent = `Use “${text.length > 40 ? text.slice(0, 40) + "…" : text}” as ${LANGUAGE_NAMES[code]} translation`;
+      }
+    });
   }
 
   /** Fills the form with translations of the word to save: stored ones, the panel's, or fresh ones. */
@@ -110,6 +131,7 @@ export function createSaveDraftController({ elements, translationElements, state
     if (!edited && draft().saveWord === draft().word) fill(draft().translations);
   }
 
+  createSelectionButtons();
   elements.saveWordInput.addEventListener("change", () => {
     if (!draft()) return;
     const word = normalizeHebrewWord(elements.saveWordInput.value.trim());

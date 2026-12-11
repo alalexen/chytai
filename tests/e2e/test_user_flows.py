@@ -151,8 +151,8 @@ class UserFlowTests(unittest.TestCase):
         self.page.click("#translateSentenceButton")
         expect(self.page.locator("#sentenceTranslationEn")).to_have_text("book")
         self.page.evaluate("getSelection().selectAllChildren(document.getElementById('sentenceTranslationEn'))")
-        self.page.locator(".save-draft-row").first.get_by_role("button", name="Use selection").click()
-        self.assertEqual(self.page.locator(".save-draft-input").first.input_value(), "book")
+        self.page.locator(".use-selection-button:visible").click()
+        self.assertEqual(self.page.locator(".save-draft-input[lang=en]").input_value(), "book")
 
     def test_a_long_text_is_read_page_by_page(self):
         self.read((SENTENCE + " ") * 90)  # about 540 words
