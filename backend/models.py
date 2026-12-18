@@ -250,6 +250,16 @@ class Note(Base):
     __table_args__ = (Index("ix_notes_created_at", "created_at"),)
 
 
+class ApiUsage(Base):
+    """Characters sent to a cloud service on one day, to compare with the service's free allowance."""
+
+    __tablename__ = "api_usage"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    service: Mapped[str] = mapped_column(String(20), primary_key=True)
+    characters: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
 class ManualPages(Base):
     """Pages read on one calendar day, entered by hand."""
 

@@ -7,6 +7,8 @@ import { METRICS, dayParts, formatDuration, metricTotal } from "../utils/stats.j
 const number = (value) => value.toLocaleString("en-US");
 
 const RANGES = [14, 30, 90];
+const WARN_AT = 0.8; // share of the free monthly allowance at which a usage tile turns red
+const USAGE_TITLES = { translate: "Translated", tts: "Voiced" };
 
 /** Formats an ISO date as "Dec 3". */
 function shortDate(isoDate) {
@@ -23,7 +25,7 @@ export function createProgressController({ elements }) {
   let pagesByDay = {};
   let typing = false; // the user is editing the page count: a late load must not overwrite it
 
-  /** Builds the four headline figures. */
+  /** Builds the headline figures: today, streak, retention and this month's Google usage. */
   function renderTiles() {
     const today = stats.days.at(-1);
     const tiles = [
@@ -37,8 +39,12 @@ export function createProgressController({ elements }) {
       [String(stats.streak), "Day streak", "days in a row with activity"],
       [stats.retention === null ? "–" : `${stats.retention}%`, "Retention", "Good or Easy answers, 30 days"],
     ];
-    elements.progressTiles.replaceChildren(...tiles.map(([value, title, note]) => {
+    for (const [service, { used, limit }] of Object.entries(stats.usage)) {
+      tiles.push([number(used), `${USAGE_TITLES[service]} this month`, `of ${number(limit)} free characters (Google)`, used >= WARN_AT * limit]);
+    }
+    elements.progressTiles.replaceChildren(...tiles.map(([value, title, note, warn]) => {
       const tile = node("div", "progress-tile");
+      tile.classList.toggle("is-warning", Boolean(warn));
       tile.append(node("strong", "", value), node("span", "progress-tile-title", title), node("small", "", note));
       return tile;
     }));

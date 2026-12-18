@@ -4,7 +4,7 @@ import unittest
 from datetime import date, datetime, timedelta
 
 from backend.activity import validate_activity
-from backend.stats import build_stats
+from backend.stats import build_stats, streak_length
 
 TODAY = date(2026, 12, 11)
 
@@ -51,20 +51,19 @@ class BuildStatsTests(unittest.TestCase):
         self.assertEqual(yesterday["new_words"], 1)
         self.assertEqual(two_days["trainer_seconds"], 90)
 
-    def test_typed_in_pages_fill_the_series_and_count_as_activity(self):
+    def test_typed_in_pages_fill_the_series(self):
         stats = build_stats([], [], [], TODAY, 3, pages={TODAY: 5, TODAY - timedelta(days=1): 2})
         self.assertEqual([day["pages"] for day in stats["days"]], [0, 2, 5])
-        self.assertEqual(stats["streak"], 2)
 
     def test_streak_counts_consecutive_days_and_may_start_yesterday(self):
-        activity = [("read", at(d), 60, 0, 0) for d in (1, 2, 3, 5)]
-        self.assertEqual(build_stats(activity, [], [], TODAY, 7)["streak"], 3)
-        activity.append(("read", at(0), 60, 0, 0))
-        self.assertEqual(build_stats(activity, [], [], TODAY, 7)["streak"], 4)
+        days = {TODAY - timedelta(days=d) for d in (1, 2, 3, 5)}
+        self.assertEqual(streak_length(days, TODAY), 3)
+        self.assertEqual(streak_length(days | {TODAY}, TODAY), 4)
+        self.assertEqual(streak_length({TODAY - timedelta(days=2)}, TODAY), 0)
 
-    def test_no_activity_means_no_streak_and_no_retention(self):
+    def test_no_activity_means_no_retention(self):
         stats = build_stats([], [], [], TODAY, 7)
-        self.assertEqual((stats["streak"], stats["retention"]), (0, None))
+        self.assertIsNone(stats["retention"])
         self.assertEqual(len(stats["days"]), 7)
 
     def test_retention_is_the_share_of_good_and_easy_in_30_days(self):

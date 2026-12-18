@@ -41,11 +41,13 @@ export function createSettingsController({ elements, state, onSaved = () => {} }
   /** Disables Save when values are unchanged or no translation language is selected. */
   function updateSaveButton() {
     const draft = getDraftSettings();
-    const current = state.settings;
+    // No saved voice means the system default, which the voice list already shows as selected.
+    const current = { ...state.settings, voiceURI: state.settings.voiceURI || elements.voiceSelect.value };
     const hasLanguage = draft.translationLanguages.length > 0;
 
-    elements.saveSettingsButton.disabled =
-      !hasLanguage || JSON.stringify(draft) === JSON.stringify(current);
+    // Compare field by field: the key order of the two objects differs.
+    const unchanged = Object.entries(draft).every(([key, value]) => JSON.stringify(value) === JSON.stringify(current[key]));
+    elements.saveSettingsButton.disabled = !hasLanguage || unchanged;
   }
 
   /** Populates and opens the existing settings modal. */

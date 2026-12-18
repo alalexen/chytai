@@ -1,6 +1,7 @@
 """Input checks and status reporting of the cloud/model actions (no network, no credentials)."""
 
 import unittest
+from unittest import mock
 
 from backend.integrations import (
     STATUS_CHECKS,
@@ -28,6 +29,21 @@ class InputValidationTests(unittest.TestCase):
         self.assertRejected(synthesize_speech, {"text": "שלום", "rate": float("nan")})
         self.assertRejected(synthesize_speech, {"text": "x" * 4001})
         self.assertRejected(synthesize_speech, {"text": "שלום", "voice": "not-a-voice"})
+
+    def test_successful_google_calls_record_the_characters_sent(self):
+        client = mock.Mock()
+        client.translate.return_value = {"translatedText": "hello"}
+        with mock.patch("backend.integrations.get_google_translate_client", return_value=client), \
+                mock.patch("backend.integrations.record_usage") as record:
+            translate_text({"text": "שלום", "target": "en"})
+        record.assert_called_once_with("translate", 4)
+
+        tts_client, texttospeech = mock.Mock(), mock.Mock()
+        tts_client.synthesize_speech.return_value.audio_content = b"mp3"
+        with mock.patch("backend.integrations.get_google_tts_client", return_value=(tts_client, texttospeech)), \
+                mock.patch("backend.integrations.record_usage") as record:
+            synthesize_speech({"text": "שלום עולם"})
+        record.assert_called_once_with("tts", 9)
 
     def test_word_analysis_checks_the_word(self):
         self.assertRejected(analyze_word, {"word": " "})

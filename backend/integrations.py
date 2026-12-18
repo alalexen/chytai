@@ -16,6 +16,7 @@ from .google_cloud import (
 )
 from .models import TRANSLATION_LANGUAGES
 from .morphology import analyze_hebrew_word, check_hebpipe_runtime
+from .usage import record_usage
 
 MAX_OCR_IMAGE_BYTES = 15_000_000
 MAX_TRANSLATE_CHARS = 5_000
@@ -51,6 +52,7 @@ def synthesize_speech(payload):
             pitch=0.0,
         ),
     )
+    record_usage("tts", len(text))
     return response.audio_content
 
 
@@ -87,6 +89,7 @@ def translate_text(payload):
     translated = str(result.get("translatedText", "")).strip()
     if not translated:
         raise RuntimeError("Google Translation returned no text.")
+    record_usage("translate", len(text))
     return {"text": translated, "provider": "google-nmt"}
 
 

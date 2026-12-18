@@ -314,6 +314,8 @@ class UserFlowTests(unittest.TestCase):
         tiles = self.page.locator("#progressTiles")
         expect(tiles).to_contain_text("2 min")
         expect(tiles).to_contain_text("1,500")
+        expect(tiles).to_contain_text("Translated this month")
+        expect(tiles).to_contain_text("Voiced this month")
 
     def test_pages_read_are_typed_in_and_shown_in_progress_and_the_calendar(self):
         self.go("Progress")

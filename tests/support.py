@@ -45,6 +45,6 @@ def empty_all_tables():
 
     with get_engine().begin() as connection:
         connection.execute(text(
-            "TRUNCATE notes, manual_pages, study_sessions, review_events, cards, "
+            "TRUNCATE notes, manual_pages, api_usage, study_sessions, review_events, cards, "
             "encounters, words, texts RESTART IDENTITY CASCADE"
         ))

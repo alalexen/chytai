@@ -19,6 +19,7 @@ class DatabaseSchemaTests(unittest.TestCase):
                 "study_sessions",
                 "notes",
                 "manual_pages",
+                "api_usage",
             },
         )
 
